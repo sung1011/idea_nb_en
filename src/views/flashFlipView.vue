@@ -350,14 +350,17 @@ onUnmounted(() => {
 
 .flash-card {
   width: 100%;
-  min-height: 0;
-  border: 0;
-  padding: 12px 16px;
+  min-height: 244px;
+  padding: 18px 18px 16px;
   cursor: pointer;
-  border-radius: 32px;
-  background: #fff;
+  border-radius: 34px;
+  background: linear-gradient(180deg, #ffe999 0%, #f7c948 100%);
+  border: 4px solid #ffffff;
   color: inherit;
-  box-shadow: 0 10px 0 rgba(45, 58, 74, 0.12);
+  box-shadow:
+    inset 0 3px 0 rgba(255, 255, 255, 0.75),
+    0 10px 0 #c99318,
+    0 18px 28px rgba(62, 42, 30, 0.14);
   display: grid;
   place-items: center;
   perspective: 900px;
@@ -365,7 +368,11 @@ onUnmounted(() => {
 }
 
 .flash-card.open {
-  background: #fff7d6;
+  background: linear-gradient(180deg, #fffdf9 0%, #faecd0 100%);
+  box-shadow:
+    inset 0 3px 0 #ffffff,
+    0 10px 0 #d5bc92,
+    0 18px 28px rgba(62, 42, 30, 0.12);
 }
 
 .face {
@@ -375,12 +382,13 @@ onUnmounted(() => {
 }
 
 .face :deep(.word-pic) {
-  width: 140px;
-  height: 140px;
+  width: 168px;
+  height: 168px;
 }
 
 .face.back span {
-  font-size: 72px;
+  font-size: 76px;
+  filter: drop-shadow(0 4px 0 rgba(164, 106, 8, 0.3));
 }
 
 .name {
@@ -403,10 +411,10 @@ onUnmounted(() => {
 }
 
 .face .zh {
-  font-size: 23px;
+  font-size: 22px;
   line-height: 1.15;
-  font-weight: 650;
-  color: #8a7564;
+  font-weight: 700;
+  color: #7b6250;
 }
 
 .zh-hear {
@@ -416,11 +424,12 @@ onUnmounted(() => {
   min-height: 40px;
   padding: 0;
   border-radius: 999px;
-  background: #e7f6e3;
+  background: linear-gradient(180deg, #e7f8e2 0%, #cbecc3 100%);
+  border: 2px solid #ffffff;
   color: #1f6b45;
-  box-shadow: 0 3px 0 #7dcea0;
-  font-size: 15px;
-  font-weight: 700;
+  box-shadow: 0 3px 0 #7ac293;
+  font-size: 14px;
+  font-weight: 800;
   line-height: 1;
   display: inline-flex;
   align-items: center;
@@ -443,44 +452,56 @@ onUnmounted(() => {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 12px;
-  margin: 8px 0;
+  margin: 6px 0;
 }
 
 .target {
-  min-height: 112px;
-  border-radius: 24px;
-  background: #fff;
-  box-shadow: 0 8px 0 rgba(45, 58, 74, 0.12);
+  min-height: 148px;
+  border-radius: 28px;
+  background: linear-gradient(180deg, #fffdf9 0%, #faecd0 100%);
+  border: 3px solid #ffffff;
+  box-shadow:
+    inset 0 3px 0 #ffffff,
+    0 7px 0 #d5bc92,
+    0 12px 20px rgba(62, 42, 30, 0.1);
   display: grid;
   justify-items: center;
   align-content: center;
-  gap: 2px;
-  font-weight: 700;
-  padding: 8px 6px;
+  gap: 4px;
+  font-weight: 750;
+  padding: 10px 8px;
   cursor: pointer;
+  transition: transform 0.12s ease;
+}
+
+.target:active {
+  transform: translateY(3px);
 }
 
 .target small {
-  font-size: 18px;
+  font-size: 20px;
+  font-weight: 800;
   line-height: 1.1;
 }
 
 .target .zh {
-  font-size: 15px;
+  font-size: 14px;
   line-height: 1.1;
-  font-weight: 650;
-  color: #8a7564;
+  font-weight: 700;
+  color: #7b6250;
 }
 
 .target .zh-hear {
-  width: 40px;
-  height: 40px;
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+  min-height: 36px;
 }
 
 .target :deep(.word-pic) {
   width: 100%;
   height: auto;
-  aspect-ratio: 16 / 9;
+  aspect-ratio: 4 / 3;
 }
 
 @media (min-width: 768px) {
@@ -491,7 +512,8 @@ onUnmounted(() => {
 }
 
 .target.cheer {
-  background: #c8f5d4;
+  background: linear-gradient(180deg, #e8fcef 0%, #bff2d0 100%);
+  box-shadow: 0 7px 0 #6cc48c;
 }
 
 .hint {

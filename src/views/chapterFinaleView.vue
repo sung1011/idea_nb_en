@@ -139,30 +139,35 @@ async function finish() {
 .words {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 10px;
-  margin-top: 8px;
+  gap: 12px;
+  margin-top: 6px;
 }
 
 .word :deep(.word-pic) {
   width: 100%;
-  aspect-ratio: 16 / 9;
+  aspect-ratio: 4 / 3;
 }
 
 .word {
   display: grid;
   justify-items: center;
   gap: 6px;
-  padding: 10px 6px;
+  padding: 12px 8px;
+  border-radius: 22px;
+  background: rgba(255, 255, 255, 0.76);
+  border: 2px solid #ffffff;
+  box-shadow: 0 4px 0 #dec69d;
 }
 
 .word b {
-  font-size: 20px;
+  font-size: 21px;
+  font-weight: 800;
 }
 
 .zh {
   font-size: 15px;
-  font-weight: 650;
-  color: #8a7564;
+  font-weight: 700;
+  color: var(--muted);
 }
 
 .hint {
@@ -172,6 +177,6 @@ async function finish() {
 }
 
 .pop {
-  box-shadow: 0 10px 0 rgba(244, 180, 0, 0.18);
+  box-shadow: 0 10px 0 rgba(244, 180, 0, 0.24);
 }
 </style>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import bigButton from '../components/bigButton.vue'
 import chapterLessonList from '../components/chapterLessonList.vue'
@@ -23,8 +23,10 @@ import {
   comingSoonCopy,
   nextLevelCtaCopy,
 } from '../data/todayTasks'
+import { animalByChapter, meadowSrc } from '../meadow/meadowConfig'
 
 const CHAPTER_LOCK_HINT = chapterLockHint()
+const BIOMES = ['grass', 'jungle', 'sand', 'orchard', 'meadow', 'berry'] as const
 
 const router = useRouter()
 const route = useRoute()
@@ -35,6 +37,10 @@ const {
   isChapterUnlocked,
   getChapterProgress,
 } = useProgress()
+
+const base = import.meta.env.BASE_URL
+const storyBookIcon = `${base}ui/dock-sentences.webp`
+const albumIcon = `${base}ui/dock-album.webp`
 
 const selectedChapterId = computed(() => {
   const raw = route.query.chapter
@@ -64,17 +70,27 @@ const selectedKidTitle = computed(() => {
   return ''
 })
 
+const selectedAnimalSrc = computed(() => {
+  const chId = selectedChapterId.value || lesson.value?.chapterId || 'ch1'
+  const animal = animalByChapter(chId)
+  return meadowSrc(animal?.id ?? 'bunny')
+})
+
 const chapterRows = computed(() => {
   const nextId = nextLevel.value?.chapterId
   return listChapters().map((item, index) => {
     const progress = getChapterProgress(item.id)
     const unlocked = isChapterUnlocked(item.id)
+    const animal = animalByChapter(item.id)
     return {
       id: item.id,
       order: index + 1,
+      side: index % 2 === 0 ? 'left' : 'right',
+      biome: BIOMES[index % BIOMES.length],
       kidTitle: chapterKidTitle(item.id),
       titleEn: item.titleEn,
       emoji: CHAPTER_LOBBY_EMOJI[item.id] ?? '🏝️',
+      animalSrc: meadowSrc(animal?.id ?? 'bunny'),
       unlocked,
       complete: progress.complete,
       storyOpen: isChapterStoryUnlocked(item.id),
@@ -93,7 +109,7 @@ const lobbySub = computed(() => {
   if (selectedChapter.value) {
     return `第${getChapterNumber(selectedChapter.value.id)}章 · ${selectedChapter.value.syllabusRange}`
   }
-  return '十二章课表，从第 1 课开始'
+  return '点亮一座小岛，解锁新伙伴与故事'
 })
 
 const startLabel = computed(() => {
@@ -174,8 +190,12 @@ function goNext() {
   void router.push(nextRoute.value)
 }
 
-onMounted(() => {
-  if (nextRowEl.value) void tweenPulse(nextRowEl.value)
+onMounted(async () => {
+  await nextTick()
+  if (nextRowEl.value) {
+    nextRowEl.value.scrollIntoView({ block: 'center', behavior: 'smooth' })
+    void tweenPulse(nextRowEl.value)
+  }
 })
 
 onBeforeUnmount(() => {
@@ -184,7 +204,13 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <section class="screen island-lobby">
+  <section class="screen island-lobby" :class="{ 'map-mode': !selectedChapterId }">
+    <div class="sea-decor" aria-hidden="true">
+      <span class="foam f1" />
+      <span class="foam f2" />
+      <span class="foam f3" />
+    </div>
+
     <header class="top-row">
       <button
         v-if="selectedChapterId"
@@ -193,102 +219,132 @@ onBeforeUnmount(() => {
         data-back-chapters
         @click="goChapters"
       >
-        {{ selectedLessonId ? '课' : '章节' }}
+        ← {{ selectedLessonId ? '选课' : '海岛地图' }}
       </button>
-      <button v-else class="ghost-btn" type="button" @click="router.push('/')">首页</button>
+      <button v-else class="ghost-btn" type="button" @click="router.push('/')">← 首页</button>
       <div class="top-tools">
+        <button class="mini-album-pill" type="button" aria-label="贴纸相册" @click="router.push('/sticker-album')">
+          <img :src="albumIcon" alt="" />
+        </button>
         <star-bar />
         <settings-button />
       </div>
     </header>
 
     <div class="lobby-bar">
-      <div class="mini-island" aria-hidden="true">
-        <span class="mini-palm">🌴</span>
-        <span class="mini-cat">🐱</span>
-        <span class="mini-land"></span>
+      <div class="mini-island-badge" aria-hidden="true">
+        <img :src="selectedAnimalSrc" alt="" />
       </div>
       <div class="lobby-copy">
-        <h1>{{ selectedKidTitle || '动物岛' }}</h1>
+        <h1>{{ selectedKidTitle || '动物群岛' }}</h1>
         <p>{{ lobbySub }}</p>
       </div>
     </div>
 
+    <p v-if="lockHint || storyHint" class="toast-hint popin" aria-live="polite">
+      {{ storyHint || lockHint }}
+    </p>
+
     <div class="lobby-body" :class="{ 'lesson-open': Boolean(selectedLessonId) }">
-    <template v-if="selectedLessonId">
-      <chapter-level-list class="level-fill" :chapter-id="selectedChapterId" :lesson-id="selectedLessonId" />
-    </template>
+      <template v-if="selectedLessonId">
+        <chapter-level-list class="level-fill" :chapter-id="selectedChapterId" :lesson-id="selectedLessonId" />
+      </template>
 
-    <template v-else-if="selectedChapterId">
-      <chapter-lesson-list :chapter-id="selectedChapterId" />
-    </template>
+      <template v-else-if="selectedChapterId">
+        <chapter-lesson-list :chapter-id="selectedChapterId" />
+      </template>
 
-    <template v-else>
-      <div class="card chapter-card">
-        <p class="progress-title">选一章开始玩</p>
-        <div class="chapters" role="list">
+      <template v-else>
+        <div class="saga-ocean" role="list" aria-label="十二章海岛地图">
           <div
-            v-for="row in chapterRows"
+            v-for="(row, idx) in chapterRows"
             :key="row.id"
             :ref="(el) => bindNextRow(el as Element | null, row.isNext)"
-            class="chapter"
-            :class="{
-              done: row.complete,
-              locked: !row.unlocked,
-              next: row.isNext,
-            }"
+            class="saga-stop"
+            :class="[
+              row.side,
+              row.biome,
+              {
+                done: row.complete,
+                locked: !row.unlocked,
+                next: row.isNext,
+              },
+            ]"
             role="listitem"
             :data-chapter-entry="row.id"
             :data-chapter-unlocked="row.unlocked ? '1' : '0'"
             :data-next-chapter="row.isNext ? '1' : '0'"
           >
-            <button
-              class="chapter-main"
-              type="button"
-              :aria-label="`${row.kidTitle}，${row.unlocked ? `${row.syllabusRange} ${row.clearedLessons}/${row.lessonTotal} 课` : CHAPTER_LOCK_HINT}`"
-              @click="openChapter(row, $event)"
-            >
-              <span class="chapter-emoji" aria-hidden="true">{{ row.unlocked ? row.emoji : '🔒' }}</span>
-              <span class="chapter-copy">
-                <b class="chapter-name">第{{ row.order }}章 · {{ row.kidTitle }}</b>
-                <small>
-                  {{
-                    row.unlocked
-                      ? `${row.syllabusRange} · ${row.clearedLessons}/${row.lessonTotal} 课`
-                      : CHAPTER_LOCK_HINT
-                  }}
-                </small>
-              </span>
-              <span class="chapter-mark">
-                {{ row.complete ? '通关啦' : row.isNext ? '现在玩' : row.unlocked ? '去玩' : '未开' }}
-              </span>
-            </button>
-            <button
-              class="story-chip"
-              :class="{ locked: !row.storyOpen }"
-              type="button"
-              :data-story-chip="row.id"
-              :aria-label="row.storyOpen ? `听第${row.order}章故事` : `第${row.order}章故事还锁着`"
-              @click="openStory(row)"
-            >
-              {{ row.storyOpen ? '故事' : '🔒' }}
-            </button>
+            <div v-if="idx < chapterRows.length - 1" class="stepping-stones" aria-hidden="true">
+              <span class="stone s1" />
+              <span class="stone s2" />
+              <span class="stone s3" />
+            </div>
+
+            <div class="islet-cluster">
+              <button
+                class="islet-btn"
+                type="button"
+                :aria-label="`${row.kidTitle}，${row.unlocked ? `${row.syllabusRange} ${row.clearedLessons}/${row.lessonTotal} 课` : CHAPTER_LOCK_HINT}`"
+                @click="openChapter(row, $event)"
+              >
+                <span class="islet-aura" aria-hidden="true" />
+                <span class="signpost" aria-hidden="true">{{ row.order }}</span>
+
+                <span class="animal-wrap" aria-hidden="true">
+                  <img class="islet-animal" :src="row.animalSrc" alt="" loading="lazy" decoding="async" />
+                  <span v-if="!row.unlocked" class="cloud-veil">
+                    <span class="cloud-puff p1" />
+                    <span class="cloud-puff p2" />
+                  </span>
+                </span>
+
+                <span class="islet-land" aria-hidden="true" />
+
+                <span v-if="row.isNext" class="play-badge">▶ 现在玩</span>
+                <span v-else-if="!row.unlocked" class="clay-padlock" aria-hidden="true">
+                  <svg viewBox="0 0 32 36">
+                    <path d="M9 15v-4a7 7 0 0 1 14 0v4" fill="none" stroke="#B7A99A" stroke-width="4" stroke-linecap="round" />
+                    <rect x="4" y="14" width="24" height="19" rx="6" fill="#FFD34E" stroke="#C8880A" stroke-width="2" />
+                    <circle cx="16" cy="22" r="2.6" fill="#5A370C" />
+                    <path d="M16 24v4" stroke="#5A370C" stroke-width="2.6" stroke-linecap="round" />
+                  </svg>
+                </span>
+
+                <span class="islet-stars" aria-hidden="true">
+                  <span
+                    v-for="s in row.lessonTotal"
+                    :key="s"
+                    class="mini-star"
+                    :class="{ on: s <= row.clearedLessons }"
+                  >★</span>
+                </span>
+
+                <span class="wood-plaque">
+                  <b>{{ row.kidTitle }}</b>
+                  <small>{{ row.syllabusRange }}</small>
+                </span>
+              </button>
+
+              <button
+                class="story-chip"
+                :class="{ locked: !row.storyOpen }"
+                type="button"
+                :data-story-chip="row.id"
+                :aria-label="row.storyOpen ? `听第${row.order}章故事` : `第${row.order}章故事还锁着`"
+                @click="openStory(row)"
+              >
+                <img :src="storyBookIcon" alt="" class="story-icon" />
+                <span>{{ row.storyOpen ? '故事' : '🔒' }}</span>
+              </button>
+            </div>
           </div>
         </div>
-        <p class="lock-hint" :class="{ show: Boolean(lockHint || storyHint) }" aria-live="polite">
-          {{ storyHint || lockHint || '　' }}
-        </p>
-        <p class="parent-line">通关一章里的四课，下一章就会打开。</p>
-      </div>
+      </template>
+    </div>
 
-      <big-button class="start-btn" data-next-level-cta @click="goNext">{{ startLabel }}</big-button>
-    </template>
-
-    <button class="album-btn" type="button" @click="router.push('/sticker-album')">
-      <span aria-hidden="true">📒</span>
-      贴纸相册
-    </button>
-    <button class="gallery-link" type="button" @click="router.push('/play-gallery')">玩法一览</button>
+    <div v-if="!selectedChapterId" class="sticky-footer">
+      <big-button class="start-btn" data-next-level-cta @click="goNext">▶ {{ startLabel }}</big-button>
     </div>
   </section>
 </template>
@@ -302,10 +358,49 @@ onBeforeUnmount(() => {
   padding-bottom: max(12px, env(safe-area-inset-bottom));
 }
 
+.island-lobby.map-mode {
+  background:
+    radial-gradient(ellipse 90% 24% at 50% 0%, #9ee6f6 0%, transparent 72%),
+    linear-gradient(180deg, #54c6dc 0%, #2eb5cb 48%, #229fb6 100%);
+}
+
+.sea-decor {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 0;
+}
+
+.foam {
+  position: absolute;
+  width: 180px;
+  height: 360px;
+  border-radius: 50%;
+  border: 5px solid rgba(255, 255, 255, 0.34);
+  filter: blur(0.4px);
+}
+
+.foam.f1 {
+  left: -120px;
+  top: 16%;
+}
+
+.foam.f2 {
+  right: -126px;
+  top: 42%;
+}
+
+.foam.f3 {
+  left: -116px;
+  bottom: 8%;
+}
+
 .top-row,
 .lobby-bar,
-.album-btn,
-.gallery-link {
+.sticky-footer {
+  position: relative;
+  z-index: 4;
   flex-shrink: 0;
 }
 
@@ -315,47 +410,56 @@ onBeforeUnmount(() => {
   gap: 8px;
 }
 
+.mini-album-pill {
+  width: 50px;
+  height: 50px;
+  padding: 6px;
+  border-radius: 18px;
+  background: linear-gradient(180deg, #ffe885 0%, #f6c338 100%);
+  border: 2px solid #ffffff;
+  box-shadow: 0 5px 0 #c79110;
+  display: grid;
+  place-items: center;
+}
+
+.mini-album-pill:active {
+  transform: translateY(3px);
+}
+
+.mini-album-pill img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
 .lobby-bar {
-  height: 76px;
   display: flex;
   align-items: center;
   gap: 12px;
-  overflow: hidden;
+  padding: 8px 14px;
+  border-radius: 24px;
+  background: rgba(255, 252, 244, 0.88);
+  border: 2px solid rgba(255, 255, 255, 0.94);
+  box-shadow: 0 6px 0 rgba(36, 98, 114, 0.16);
 }
 
-.mini-island {
-  position: relative;
-  width: 68px;
-  height: 60px;
-  flex: 0 0 68px;
-  overflow: hidden;
+.mini-island-badge {
+  width: 52px;
+  height: 52px;
+  flex-shrink: 0;
+  border-radius: 18px;
+  background: radial-gradient(circle at 50% 40%, #c4f3b6 0%, #7ad170 100%);
+  border: 2px solid #ffffff;
+  box-shadow: 0 3px 0 #4ea046;
+  display: grid;
+  place-items: center;
+  padding: 3px;
 }
 
-.mini-land {
-  position: absolute;
-  left: 2px;
-  right: 6px;
-  bottom: 4px;
-  height: 26px;
-  border-radius: 50%;
-  background: radial-gradient(ellipse at 50% 40%, #98e09a, var(--island) 72%);
-  box-shadow: 0 6px 0 rgba(45, 138, 122, 0.16);
-}
-
-.mini-cat {
-  position: absolute;
-  left: 14px;
-  bottom: 16px;
-  font-size: 28px;
-  line-height: 1;
-}
-
-.mini-palm {
-  position: absolute;
-  right: 0;
-  bottom: 18px;
-  font-size: 18px;
-  line-height: 1;
+.mini-island-badge img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
 }
 
 .lobby-copy {
@@ -365,8 +469,10 @@ onBeforeUnmount(() => {
 
 .lobby-copy h1 {
   margin: 0;
-  font-size: 22px;
+  font-size: 21px;
+  font-weight: 800;
   line-height: 1.15;
+  color: var(--ink);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -374,20 +480,39 @@ onBeforeUnmount(() => {
 
 .lobby-copy p {
   margin: 2px 0 0;
-  font-size: 15px;
+  font-size: 14px;
+  font-weight: 650;
   color: var(--muted);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
+.toast-hint {
+  position: relative;
+  z-index: 5;
+  margin: 0 auto;
+  padding: 6px 16px;
+  border-radius: 999px;
+  background: #fff6d4;
+  border: 2px solid #ffffff;
+  color: #8c4c0a;
+  font-size: 14px;
+  font-weight: 800;
+  box-shadow: 0 4px 0 rgba(164, 108, 22, 0.24);
+}
+
 .lobby-body {
+  position: relative;
+  z-index: 2;
   flex: 1;
   min-height: 0;
-  overflow: auto;
+  overflow-y: auto;
+  overflow-x: hidden;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
+  padding: 6px 4px 16px;
 }
 
 .lobby-body.lesson-open {
@@ -399,170 +524,353 @@ onBeforeUnmount(() => {
   min-height: 0;
 }
 
-.chapter-card {
-  margin-top: auto;
+.saga-ocean {
+  display: flex;
+  flex-direction: column;
+  gap: 26px;
+  padding: 14px 8px 28px;
 }
 
-.progress-title {
-  margin: 0 0 10px;
-  font-size: 18px;
-  font-weight: 700;
+.saga-stop {
+  position: relative;
+  display: flex;
+  width: 100%;
 }
 
-.chapters {
-  display: grid;
-  gap: 6px;
+.saga-stop.left {
+  justify-content: flex-start;
+  padding-left: 6%;
 }
 
-.chapter {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  align-items: stretch;
-  gap: 8px;
-  min-height: 56px;
-  padding: 8px;
-  border-radius: 16px;
-  background: #f3f7fb;
-  font-weight: 650;
-  color: inherit;
-  text-align: left;
+.saga-stop.right {
+  justify-content: flex-end;
+  padding-right: 6%;
 }
 
-.chapter-main {
-  display: grid;
-  grid-template-columns: 36px 1fr auto;
+.stepping-stones {
+  position: absolute;
+  bottom: -28px;
+  left: 50%;
+  width: 90px;
+  height: 36px;
+  transform: translateX(-50%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.stone {
+  position: absolute;
+  width: 18px;
+  height: 12px;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #dfd2bc 0%, #b5a084 100%);
+  box-shadow: 0 3px 0 rgba(20, 82, 96, 0.35);
+}
+
+.saga-stop.left .stone.s1 { left: 10px; top: 2px; }
+.saga-stop.left .stone.s2 { left: 38px; top: 13px; }
+.saga-stop.left .stone.s3 { left: 66px; top: 24px; }
+
+.saga-stop.right .stone.s1 { right: 10px; top: 2px; }
+.saga-stop.right .stone.s2 { right: 38px; top: 13px; }
+.saga-stop.right .stone.s3 { right: 66px; top: 24px; }
+
+.islet-cluster {
+  position: relative;
+  z-index: 1;
+  display: flex;
   align-items: center;
-  gap: 4px;
-  min-height: 48px;
-  padding: 4px 6px;
-  border-radius: 14px;
+  gap: 10px;
+}
+
+.saga-stop.right .islet-cluster {
+  flex-direction: row-reverse;
+}
+
+.islet-btn {
+  position: relative;
+  width: 214px;
+  min-height: 164px;
+  padding: 8px 10px 10px;
   background: transparent;
-  color: inherit;
-  text-align: left;
-  font-weight: 650;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  transition: transform 0.16s ease;
+}
+
+.islet-btn:active {
+  transform: translateY(4px) scale(0.98);
+}
+
+.islet-aura {
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  bottom: 20px;
+  height: 76px;
+  border-radius: 50%;
+  border: 3px solid rgba(255, 255, 255, 0.45);
+  background: radial-gradient(ellipse at 50% 50%, rgba(190, 255, 255, 0.4) 0%, transparent 72%);
+  pointer-events: none;
+}
+
+.saga-stop.done .islet-aura {
+  border-color: #ffe270;
+  box-shadow: 0 0 20px rgba(255, 218, 76, 0.65);
+}
+
+.saga-stop.next .islet-aura {
+  border: 4px solid #ffb347;
+  box-shadow: 0 0 24px rgba(255, 148, 46, 0.78);
+  animation: pulse 2s ease-in-out infinite;
+}
+
+.islet-land {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: 26px;
+  height: 66px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at 50% 35%, #95e26b 0%, #5cb844 70%, #489434 100%);
+  border-bottom: 10px solid #7c522b;
+  box-shadow:
+    inset 0 4px 0 rgba(255, 255, 255, 0.42),
+    0 8px 14px rgba(14, 72, 86, 0.34);
+  z-index: 1;
+}
+
+.saga-stop.sand .islet-land {
+  background: radial-gradient(ellipse at 50% 35%, #ffeaa0 0%, #f1c86a 72%, #d9a748 100%);
+}
+
+.saga-stop.jungle .islet-land {
+  background: radial-gradient(ellipse at 50% 35%, #7ed976 0%, #3ca258 72%, #2c7e44 100%);
+}
+
+.saga-stop.orchard .islet-land {
+  background: radial-gradient(ellipse at 50% 35%, #b5ea74 0%, #76bf44 72%, #59982e 100%);
+}
+
+.saga-stop.berry .islet-land {
+  background: radial-gradient(ellipse at 50% 35%, #9ee493 0%, #5bb66d 72%, #428f52 100%);
+}
+
+.signpost {
+  position: absolute;
+  left: 22px;
+  bottom: 66px;
+  z-index: 3;
+  min-width: 34px;
+  height: 30px;
+  padding: 0 8px;
+  border-radius: 10px;
+  background: linear-gradient(180deg, #b97a42 0%, #8e5424 100%);
+  border: 2px solid #e0ad78;
+  color: #fffdf7;
+  font-size: 16px;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 4px 0 #5d3312;
+}
+
+.signpost::after {
+  content: '';
+  position: absolute;
+  bottom: -10px;
+  width: 7px;
+  height: 10px;
+  background: #6f3f18;
+  border-radius: 2px;
+}
+
+.animal-wrap {
+  position: relative;
+  z-index: 2;
+  width: 92px;
+  height: 92px;
+  margin-bottom: 18px;
+  display: grid;
+  place-items: center;
+}
+
+.islet-animal {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 6px 8px rgba(34, 24, 12, 0.28));
+}
+
+.saga-stop.locked .islet-animal {
+  filter: saturate(0.35) brightness(0.92) opacity(0.7);
+}
+
+.cloud-veil {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.cloud-puff {
+  position: absolute;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #ffffff 0%, #e7f3f9 100%);
+  box-shadow:
+    inset 0 -3px 0 #c9dfec,
+    0 5px 10px rgba(24, 70, 92, 0.18);
+}
+
+.cloud-puff.p1 {
+  width: 66px;
+  height: 34px;
+  left: -8px;
+  bottom: 8px;
+}
+
+.cloud-puff.p2 {
+  width: 62px;
+  height: 32px;
+  right: -8px;
+  bottom: 14px;
+}
+
+.play-badge {
+  position: absolute;
+  top: 6px;
+  right: 12px;
+  z-index: 4;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #ffd46b 0%, #ff8224 100%);
+  border: 2px solid #ffffff;
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 800;
+  text-shadow: 0 1px 0 rgba(146, 52, 4, 0.55);
+  box-shadow: 0 4px 0 #bd4a06;
+  animation: floaty 2s ease-in-out infinite;
+}
+
+.clay-padlock {
+  position: absolute;
+  right: 16px;
+  bottom: 42px;
+  z-index: 4;
+  width: 34px;
+  height: 38px;
+  filter: drop-shadow(0 4px 5px rgba(42, 28, 12, 0.3));
+}
+
+.islet-stars {
+  position: relative;
+  z-index: 3;
+  display: inline-flex;
+  gap: 4px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: rgba(68, 42, 18, 0.45);
+  margin-bottom: 4px;
+}
+
+.mini-star {
+  font-size: 15px;
+  line-height: 1;
+  color: rgba(255, 255, 255, 0.35);
+}
+
+.mini-star.on {
+  color: #ffd84a;
+  text-shadow: 0 1px 4px rgba(255, 196, 18, 0.7);
+}
+
+.wood-plaque {
+  position: relative;
+  z-index: 3;
+  min-width: 148px;
+  padding: 4px 12px 5px;
+  border-radius: 14px;
+  background: linear-gradient(180deg, #a96d38 0%, #7f4c20 100%);
+  border: 2px solid #d7a16d;
+  box-shadow: 0 4px 0 #532e10;
+  color: #fffdf7;
+  display: grid;
+  justify-items: center;
+  line-height: 1.15;
+}
+
+.wood-plaque b {
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.wood-plaque small {
+  font-size: 11px;
+  font-weight: 700;
+  color: #ffe5c2;
 }
 
 .story-chip {
-  align-self: center;
-  min-width: 56px;
-  min-height: 48px;
-  padding: 0 10px;
-  border-radius: 999px;
-  background: #fff;
+  width: 62px;
+  height: 62px;
+  padding: 6px 4px 4px;
+  border-radius: 22px;
+  background: linear-gradient(180deg, #fffdf8 0%, #f6e6c7 100%);
+  border: 2px solid #ffffff;
   color: var(--ink);
-  font-size: 16px;
+  font-size: 12px;
   font-weight: 800;
-  box-shadow: 0 4px 0 rgba(45, 58, 74, 0.12);
+  box-shadow:
+    0 5px 0 #cdb286,
+    0 8px 16px rgba(18, 68, 84, 0.2);
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 1px;
+}
+
+.story-chip:active {
+  transform: translateY(3px);
+}
+
+.story-icon {
+  width: 34px;
+  height: 34px;
+  object-fit: contain;
 }
 
 .story-chip.locked {
-  background: #e7edf3;
-  color: #6b7c8d;
-  box-shadow: none;
+  background: rgba(235, 244, 248, 0.75);
+  box-shadow: 0 4px 0 rgba(36, 90, 106, 0.22);
 }
 
-.chapter.done {
-  background: #e4f8ec;
+.story-chip.locked .story-icon {
+  filter: grayscale(0.85) opacity(0.5);
 }
 
-.chapter.locked {
-  background: #eef1f4;
-  color: #7b8a96;
+.sticky-footer {
+  padding-top: 4px;
 }
 
-.chapter.next {
-  background: #fff3c4;
-  box-shadow: 0 4px 0 rgba(244, 180, 0, 0.22);
-}
+@media (min-width: 640px) {
+  .saga-stop.left {
+    padding-left: 12%;
+  }
 
-.chapter-main:active,
-.story-chip:active {
-  transform: translateY(2px);
-}
+  .saga-stop.right {
+    padding-right: 12%;
+  }
 
-.chapter-emoji {
-  font-size: 24px;
-}
+  .islet-btn {
+    width: 248px;
+    min-height: 180px;
+  }
 
-.chapter-copy {
-  display: grid;
-  gap: 1px;
-  min-width: 0;
-}
-
-.chapter-name {
-  font-size: 16px;
-  font-weight: 750;
-}
-
-.chapter-copy small {
-  font-size: 15px;
-  font-weight: 650;
-  color: var(--muted);
-}
-
-.chapter.locked .chapter-copy small {
-  color: #c07a2a;
-}
-
-.chapter-mark {
-  font-size: 15px;
-  font-weight: 750;
-  white-space: nowrap;
-}
-
-.lock-hint {
-  margin: 10px 0 0;
-  min-height: 20px;
-  text-align: center;
-  font-size: 15px;
-  font-weight: 700;
-  color: transparent;
-}
-
-.lock-hint.show {
-  color: #c07a2a;
-}
-
-.parent-line {
-  margin: 8px 0 0;
-  font-size: 14px;
-  color: #3d5164;
-}
-
-.start-btn {
-  margin-top: 14px;
-}
-
-.album-btn {
-  width: 100%;
-  margin-top: 10px;
-  min-height: 56px;
-  padding: 0 18px;
-  border-radius: 999px;
-  background: #fff7d6;
-  color: var(--ink);
-  font-size: 20px;
-  font-weight: 750;
-  box-shadow: 0 6px 0 rgba(244, 180, 0, 0.22);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-}
-
-.album-btn:active {
-  transform: translateY(2px);
-}
-
-.gallery-link {
-  margin-top: 8px;
-  min-height: 48px;
-  background: transparent;
-  color: var(--muted);
-  font-size: 15px;
-  font-weight: 650;
-  text-decoration: underline;
-  text-underline-offset: 4px;
+  .animal-wrap {
+    width: 106px;
+    height: 106px;
+  }
 }
 </style>

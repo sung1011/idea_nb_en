@@ -1,8 +1,7 @@
 <script setup lang="ts">
 import gsap from 'gsap'
-import { Application, Circle, Container, FillGradient, Graphics, Rectangle, Text } from 'pixi.js'
+import { Application, Assets, Circle, Container, FillGradient, Graphics, Rectangle, Sprite, Text, type Texture } from 'pixi.js'
 import { nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
-import { makeWordSprite } from '../composables/useWordSprite'
 
 const props = defineProps<{
   words: string[]
@@ -19,155 +18,263 @@ const emit = defineEmits<{
 type FishMark = {
   word: string
   node: Container
-  body: Graphics
+  fishBody: Container
+  plaque: Graphics
   speaker: Container
   lane: number
-  color: number
   caught: boolean
 }
 
 const host = ref<HTMLElement | null>(null)
-const palette = [0xff8a65, 0x8b7cf6, 0x4caf7a, 0xffc56d, 0x3db8c7]
+const base = import.meta.env.BASE_URL
+const FISH_FILES = ['fish/fish-coral.webp', 'fish/fish-purple.webp', 'fish/fish-gold.webp']
 
 let app: Application | null = null
 let dead = false
 let bg: Graphics | null = null
-let deco: Container | null = null
+let shore: Container | null = null
 let bucket: Container | null = null
 let hookLine: Graphics | null = null
-let hookIcon: Text | null = null
+let hookStar: Graphics | null = null
 let observer: ResizeObserver | null = null
+let catTex: Texture | null = null
+let basketTex: Texture | null = null
+const fishTextures: Array<Texture | null> = [null, null, null]
 const marks: FishMark[] = []
 
-function emojiFont(size: number) {
-  return {
-    fontFamily: '"Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif',
-    fontSize: size,
+async function loadTex(rel: string): Promise<Texture | null> {
+  try {
+    return await Assets.load<Texture>(`${base}${rel}`)
+  } catch {
+    return null
   }
+}
+
+async function preloadTextures() {
+  const [cat, bsk, f0, f1, f2] = await Promise.all([
+    loadTex('fish/fisher-cat.webp'),
+    loadTex('fish/fish-basket.webp'),
+    loadTex(FISH_FILES[0]),
+    loadTex(FISH_FILES[1]),
+    loadTex(FISH_FILES[2]),
+  ])
+  catTex = cat
+  basketTex = bsk
+  fishTextures[0] = f0
+  fishTextures[1] = f1
+  fishTextures[2] = f2
+}
+
+function shoreBottom(height: number) {
+  return Math.max(96, Math.min(126, height * 0.25))
+}
+
+function laneY(height: number, lane: number) {
+  const top = shoreBottom(height)
+  const waterH = Math.max(160, height - top)
+  const ratios = [0.24, 0.53, 0.81]
+  return top + waterH * (ratios[lane % ratios.length] ?? 0.53)
+}
+
+function rodTipPoint(width: number, height: number) {
+  return { x: width * 0.35, y: shoreBottom(height) - 10 }
+}
+
+function bucketPoint(width: number, height: number) {
+  return { x: Math.min(width - 66, width * 0.79), y: shoreBottom(height) - 24 }
 }
 
 function paintPond(width: number, height: number) {
   if (!bg) return
+  const bankY = shoreBottom(height)
+  const skyGrass = new FillGradient({
+    type: 'linear',
+    start: { x: 0, y: 0 },
+    end: { x: 0, y: 1 },
+    colorStops: [
+      { offset: 0, color: '#6fc75d' },
+      { offset: 0.72, color: '#58b347' },
+      { offset: 1, color: '#459638' },
+    ],
+  })
   const water = new FillGradient({
     type: 'linear',
     start: { x: 0, y: 0 },
     end: { x: 0, y: 1 },
     colorStops: [
-      { offset: 0, color: '#9ee4ef' },
-      { offset: 0.55, color: '#3db8c7' },
-      { offset: 1, color: '#2a9aa8' },
+      { offset: 0, color: '#6fe0ee' },
+      { offset: 0.35, color: '#39bfd2' },
+      { offset: 0.75, color: '#26a5b9' },
+      { offset: 1, color: '#1b899c' },
     ],
   })
+
   bg.clear()
+  // Water fill
   bg.rect(0, 0, width, height)
   bg.fill(water)
-  bg.ellipse(width * 0.28, height + 10, width * 0.5, 34)
-  bg.fill({ color: 0x1d7a86, alpha: 0.16 })
-  bg.ellipse(width * 0.78, height + 6, width * 0.42, 28)
-  bg.fill({ color: 0x1d7a86, alpha: 0.12 })
+
+  // Sculpted clay grass bank + brown soil lip
+  bg.moveTo(0, 0)
+  bg.lineTo(width, 0)
+  bg.lineTo(width, bankY + 4)
+  bg.bezierCurveTo(width * 0.72, bankY + 18, width * 0.32, bankY - 8, 0, bankY + 8)
+  bg.closePath()
+  bg.fill({ color: 0x7b4f28 })
+
+  bg.moveTo(0, 0)
+  bg.lineTo(width, 0)
+  bg.lineTo(width, bankY - 6)
+  bg.bezierCurveTo(width * 0.72, bankY + 8, width * 0.32, bankY - 18, 0, bankY - 2)
+  bg.closePath()
+  bg.fill(skyGrass)
+
+  // White foam shoreline ripple
+  bg.moveTo(0, bankY + 10)
+  bg.bezierCurveTo(width * 0.32, bankY - 4, width * 0.72, bankY + 22, width, bankY + 8)
+  bg.stroke({ width: 3.5, color: 0xffffff, alpha: 0.55 })
+
+  // Soft horizontal wave ribbons between swim lanes
+  for (const frac of [0.38, 0.67]) {
+    const wy = bankY + (height - bankY) * frac
+    bg.moveTo(0, wy)
+    bg.bezierCurveTo(width * 0.33, wy - 10, width * 0.66, wy + 10, width, wy - 4)
+    bg.stroke({ width: 3, color: 0xbaf6ff, alpha: 0.38 })
+  }
+
+  // Soft translucent underwater bubbles
+  const bubbles = [
+    [0.16, 0.44, 7],
+    [0.82, 0.48, 9],
+    [0.24, 0.74, 8],
+    [0.76, 0.84, 6],
+    [0.54, 0.62, 5],
+  ]
+  for (const [bx, by, br] of bubbles) {
+    bg.circle(width * bx, height * by, br)
+    bg.fill({ color: 0xffffff, alpha: 0.24 })
+    bg.circle(width * bx, height * by, br)
+    bg.stroke({ width: 1.5, color: 0xffffff, alpha: 0.45 })
+  }
+
+  // Sculpted clay lily pads on left & right shoreline
+  for (const [lx, ly, rx, ry] of [
+    [42, bankY + 14, 28, 12],
+    [width - 42, bankY + 18, 26, 11],
+  ]) {
+    bg.ellipse(lx, ly, rx, ry)
+    bg.fill({ color: 0x56b949 })
+    bg.ellipse(lx, ly - 2, rx - 3, ry - 2)
+    bg.fill({ color: 0x74d464 })
+  }
 }
 
-function paintDeco(width: number, height: number) {
-  if (!deco) return
-  deco.removeChildren()
-  const cat = new Text({ text: '🐱', style: emojiFont(34) })
-  cat.anchor.set(0.5)
-  cat.position.set(width - 36, 34)
-  const reed = new Text({ text: '🌿', style: emojiFont(28) })
-  reed.anchor.set(0.5)
-  reed.position.set(28, height - 28)
-  const lily = new Text({ text: '🪷', style: emojiFont(26) })
-  lily.anchor.set(0.5)
-  lily.position.set(width - 42, height - 30)
-  deco.addChild(cat, reed, lily)
-}
+function paintShore(width: number, height: number) {
+  if (!shore) return
+  shore.removeChildren()
+  const bankY = shoreBottom(height)
 
-function bucketPoint(width: number) {
-  return { x: width * 0.5, y: 52 }
+  if (catTex) {
+    const cat = new Sprite(catTex)
+    cat.anchor.set(0.5, 0.88)
+    const targetH = Math.min(108, bankY * 0.96)
+    const scale = targetH / Math.max(1, catTex.height)
+    cat.scale.set(scale)
+    cat.position.set(width * 0.46, bankY + 4)
+    shore.addChild(cat)
+  }
 }
 
 function paintBucket() {
   const netBox = bucket
   if (!netBox || !app) return
   netBox.removeChildren()
-  const { width } = app.screen
-  const point = bucketPoint(width)
-  netBox.position.set(point.x, point.y)
-  const barW = Math.min(width - 28, 360)
-
-  const bowl = new Graphics()
-  bowl.roundRect(-barW / 2, -18, barW, 58, 20)
-  bowl.fill({ color: 0xffe27a, alpha: 0.96 })
-  bowl.roundRect(-barW / 2, -18, barW, 58, 20)
-  bowl.stroke({ color: 0xf4b400, width: 3, alpha: 0.9 })
-  const net = new Text({ text: '🧺', style: emojiFont(30) })
-  net.anchor.set(0.5)
-  net.position.set(-barW / 2 + 28, 10)
-  const title = new Text({
-    text: 'net',
-    style: { fontFamily: 'Fredoka, "PingFang SC", sans-serif', fontSize: 16, fill: 0x4a2808, fontWeight: '700' },
-  })
-  title.anchor.set(0, 0.5)
-  title.position.set(-barW / 2 + 48, 10)
-  netBox.addChild(bowl, net, title)
+  const { width, height } = app.screen
+  const pt = bucketPoint(width, height)
+  netBox.position.set(pt.x, pt.y)
 
   const caughtWords = marks.filter((item) => item.caught).map((item) => item.word)
   caughtWords.forEach((word, index) => {
-    const chip = new Container()
-    const bgChip = new Graphics()
-    bgChip.roundRect(-32, -16, 64, 32, 16)
-    bgChip.fill({ color: 0xffffff, alpha: 0.95 })
-    const label = new Text({
+    const pill = new Container()
+    const card = new Graphics()
+    card.roundRect(-28, -14, 56, 28, 12)
+    card.fill({ color: 0xfff8e6 })
+    card.roundRect(-28, -14, 56, 28, 12)
+    card.stroke({ color: 0xc99c62, width: 2 })
+    const txt = new Text({
       text: word,
       style: {
         fontFamily: 'Fredoka, "PingFang SC", sans-serif',
-        fontSize: 16,
-        fill: 0x0e4b6b,
+        fontSize: 14,
+        fill: 0x4f2e12,
         fontWeight: '700',
       },
     })
-    label.anchor.set(0.5)
-    chip.addChild(bgChip, label)
-    chip.position.set(-barW / 2 + 128 + index * 72, 10)
-    netBox.addChild(chip)
+    txt.anchor.set(0.5)
+    pill.addChild(card, txt)
+    pill.rotation = (index - 1) * 0.16
+    pill.position.set((index - 1) * 18, -24 - (index % 2) * 5)
+    netBox.addChild(pill)
   })
+
+  if (basketTex) {
+    const bsk = new Sprite(basketTex)
+    bsk.anchor.set(0.5, 0.55)
+    const scale = 82 / Math.max(1, basketTex.width)
+    bsk.scale.set(scale)
+    netBox.addChild(bsk)
+  } else {
+    const fallback = new Graphics()
+    fallback.roundRect(-38, -22, 76, 46, 16)
+    fallback.fill({ color: 0xb0733d })
+    netBox.addChild(fallback)
+  }
 }
 
-function paintFishBody(disc: Graphics, color: number, glow: boolean) {
-  disc.clear()
-  disc.ellipse(-6, 8, 62, 34)
-  disc.fill({ color: 0x0e505a, alpha: 0.16 })
-  disc.ellipse(0, 0, 62, 34)
-  disc.fill({ color, alpha: glow ? 1 : 0.96 })
-  disc.poly([58, 0, 86, -22, 86, 22])
-  disc.fill({ color, alpha: glow ? 1 : 0.96 })
-  disc.circle(-18, -10, 8)
-  disc.fill({ color: 0xffffff, alpha: 0.42 })
+function buildStarHook(): Graphics {
+  const g = new Graphics()
+  const pts: number[] = []
+  for (let i = 0; i < 10; i += 1) {
+    const r = i % 2 === 0 ? 15 : 7.5
+    const a = -Math.PI / 2 + (i * Math.PI) / 5
+    pts.push(Math.cos(a) * r, Math.sin(a) * r)
+  }
+  g.poly(pts)
+  g.fill({ color: 0xffd54a })
+  g.poly(pts)
+  g.stroke({ color: 0x5c3614, width: 2.5 })
+  return g
+}
+
+function drawPlaque(g: Graphics, glow: boolean) {
+  g.clear()
+  g.roundRect(-48, -19, 96, 38, 18)
+  g.fill({ color: glow ? 0xfffbe6 : 0xfff6df })
+  g.roundRect(-48, -19, 96, 38, 18)
+  g.stroke({ color: glow ? 0xffb326 : 0xd6b78a, width: glow ? 3 : 2.2 })
 }
 
 function restyle() {
   for (const mark of marks) {
-    paintFishBody(mark.body, mark.color, props.listening && !mark.caught)
+    drawPlaque(mark.plaque, props.listening && !mark.caught)
   }
-}
-
-function laneY(height: number, lane: number) {
-  const rows = [0.38, 0.58, 0.78]
-  return height * (rows[lane % rows.length] ?? 0.58)
 }
 
 function startSwim(mark: FishMark) {
   if (!app || mark.caught) return
   const { width, height } = app.screen
-  const left = 78
-  const right = Math.max(left + 40, width - 78)
-  const dest = mark.node.x > (left + right) / 2 ? left : right
+  const left = 86
+  const right = Math.max(left + 40, width - 86)
+  const goingRight = mark.node.x <= (left + right) / 2
+  const dest = goingRight ? right : left
+  // Clay fish sprite natively faces right (+1); flip horizontally when swimming left (-1)
+  mark.fishBody.scale.x = goingRight ? 1 : -1
   const dist = Math.abs(dest - mark.node.x)
   gsap.killTweensOf(mark.node)
   gsap.to(mark.node, {
     x: dest,
-    y: laneY(height, mark.lane) + (dest > mark.node.x ? -6 : 6),
-    duration: Math.max(2.4, dist / 58),
+    y: laneY(height, mark.lane) + (goingRight ? -5 : 5),
+    duration: Math.max(2.6, dist / 54),
     ease: 'sine.inOut',
     onComplete: () => startSwim(mark),
   })
@@ -178,15 +285,20 @@ function placeFish() {
   const { width, height } = app.screen
   if (width < 8 || height < 8) return
   paintPond(width, height)
-  paintDeco(width, height)
+  paintShore(width, height)
   paintBucket()
+
+  // Show idle dangling star hook near shoreline when not lifting a fish
+  const tip = rodTipPoint(width, height)
+  drawHook(tip.x, tip.y - 26, tip.y + 18, true)
+
   marks.forEach((mark, index) => {
     if (mark.caught) {
       mark.node.visible = false
       return
     }
     mark.node.visible = true
-    const x = width * (0.22 + (index % 3) * 0.28)
+    const x = width * (0.24 + (index % 3) * 0.26)
     const y = laneY(height, mark.lane)
     mark.node.position.set(x, y)
     startSwim(mark)
@@ -203,39 +315,54 @@ function clearMarks() {
 }
 
 async function makeFish(word: string, index: number): Promise<FishMark> {
-  const color = palette[index % palette.length]
   const node = new Container()
-  const body = new Graphics()
-  paintFishBody(body, color, false)
-  const art = await makeWordSprite(word, 40)
-  art.position.set(-28, -2)
+  const fishBody = new Container()
+  const tex = fishTextures[index % fishTextures.length]
+
+  if (tex) {
+    const sp = new Sprite(tex)
+    sp.anchor.set(0.5)
+    const s = 158 / Math.max(1, tex.width)
+    sp.scale.set(s)
+    fishBody.addChild(sp)
+  } else {
+    const fallback = new Graphics()
+    const colors = [0xff825c, 0xa888fa, 0xffcf48]
+    fallback.ellipse(0, 0, 66, 36)
+    fallback.fill({ color: colors[index % colors.length] })
+    fishBody.addChild(fallback)
+  }
+
+  const plaque = new Graphics()
+  drawPlaque(plaque, props.listening)
+  plaque.position.set(2, 2)
+
   const label = new Text({
     text: word,
     style: {
       fontFamily: 'Fredoka, "PingFang SC", sans-serif',
-      fontSize: 28,
+      fontSize: word.length > 4 ? 20 : 24,
       fontWeight: '700',
-      fill: 0xffffff,
+      fill: 0x4d2e12,
     },
   })
   label.anchor.set(0.5)
-  label.position.set(10, -1)
+  label.position.set(-10, 1)
+
   const speaker = new Container()
   const speakerDisc = new Graphics()
-  speakerDisc.circle(0, 0, 18)
-  speakerDisc.fill({ color: 0xffffff, alpha: 0.96 })
-  speakerDisc.circle(0, 0, 18)
-  speakerDisc.stroke({ color: 0x0e4b6b, width: 2, alpha: 0.2 })
-  const speakerIcon = new Text({
-    text: '♪',
-    style: { fontFamily: 'Fredoka, sans-serif', fontSize: 18, fill: 0x0e4b6b, fontWeight: '700' },
+  speakerDisc.circle(0, 0, 13)
+  speakerDisc.fill({ color: 0xf4e3c3 })
+  const speakerTxt = new Text({
+    text: '🔊',
+    style: { fontSize: 13 },
   })
-  speakerIcon.anchor.set(0.5)
-  speaker.addChild(speakerDisc, speakerIcon)
-  speaker.position.set(48, 28)
+  speakerTxt.anchor.set(0.5)
+  speaker.addChild(speakerDisc, speakerTxt)
+  speaker.position.set(31, 2)
   speaker.eventMode = 'static'
   speaker.cursor = 'pointer'
-  speaker.hitArea = new Circle(0, 0, 22)
+  speaker.hitArea = new Circle(0, 0, 20)
   speaker.on('pointertap', (event) => {
     event.stopPropagation()
     if (props.locked) return
@@ -244,10 +371,10 @@ async function makeFish(word: string, index: number): Promise<FishMark> {
     emit('hear', word)
   })
 
-  node.addChild(body, art, label, speaker)
+  node.addChild(fishBody, plaque, label, speaker)
   node.eventMode = 'static'
   node.cursor = 'pointer'
-  node.hitArea = new Rectangle(-72, -40, 168, 92)
+  node.hitArea = new Rectangle(-80, -46, 160, 92)
   node.on('pointertap', (event) => {
     event.stopPropagation()
     if (props.locked) return
@@ -256,7 +383,7 @@ async function makeFish(word: string, index: number): Promise<FishMark> {
     emit('tap', word)
   })
   app?.stage.addChild(node)
-  return { word, node, body, speaker, lane: index, color, caught: props.caught.includes(word) }
+  return { word, node, fishBody, plaque, speaker, lane: index, caught: props.caught.includes(word) }
 }
 
 async function rebuildMarks() {
@@ -267,26 +394,23 @@ async function rebuildMarks() {
     marks.push(await makeFish(word, index))
   }
   if (!app || dead) return
-  if (hookLine) app.stage.addChild(hookLine)
-  if (hookIcon) app.stage.addChild(hookIcon)
+  if (shore) app.stage.addChild(shore)
   if (bucket) app.stage.addChild(bucket)
+  if (hookLine) app.stage.addChild(hookLine)
+  if (hookStar) app.stage.addChild(hookStar)
   placeFish()
 }
 
-function hideHook() {
-  if (hookLine) hookLine.visible = false
-  if (hookIcon) hookIcon.visible = false
-}
-
-function drawHook(x: number, fromY: number, toY: number) {
-  if (!hookLine || !hookIcon) return
-  hookLine.visible = true
-  hookIcon.visible = true
+function drawHook(x: number, fromY: number, toY: number, show = true) {
+  if (!hookLine || !hookStar) return
+  hookLine.visible = show
+  hookStar.visible = show
+  if (!show) return
   hookLine.clear()
   hookLine.moveTo(x, fromY)
   hookLine.lineTo(x, toY)
-  hookLine.stroke({ width: 3, color: 0x4a2808, alpha: 0.85 })
-  hookIcon.position.set(x, toY)
+  hookLine.stroke({ width: 3, color: 0xfff6dc, alpha: 0.92 })
+  hookStar.position.set(x, toY)
 }
 
 function liftFish(word: string): Promise<void> {
@@ -298,43 +422,44 @@ function liftFish(word: string): Promise<void> {
   gsap.killTweensOf(mark.node)
   gsap.killTweensOf(mark.node.scale)
 
-  const { width } = app.screen
-  const dest = bucketPoint(width)
+  const { width, height } = app.screen
+  const dest = bucketPoint(width, height)
+  const tip = rodTipPoint(width, height)
   const startX = mark.node.x
   const startY = mark.node.y
-  const topY = 8
-  const hook = { y: topY }
+  const topY = tip.y - 22
+  const hook = { x: startX, y: topY + 26 }
 
   return new Promise((resolve) => {
-    drawHook(startX, topY, hook.y)
+    drawHook(hook.x, topY, hook.y, true)
     const tl = gsap.timeline({
       onComplete: () => {
-        hideHook()
         mark.node.visible = false
         mark.node.scale.set(1)
         paintBucket()
+        drawHook(tip.x, tip.y - 26, tip.y + 18, true)
         resolve()
       },
     })
     tl.to(hook, {
-      y: startY - 36,
-      duration: 0.28,
+      y: startY - 28,
+      duration: 0.26,
       ease: 'power2.in',
-      onUpdate: () => drawHook(startX, topY, hook.y),
+      onUpdate: () => drawHook(startX, topY, hook.y, true),
     })
     tl.to(mark.node.scale, { x: 1.12, y: 1.12, duration: 0.12, yoyo: true, repeat: 1, ease: 'back.out(2)' }, '>-0.02')
     tl.to(
       mark.node,
       {
-        x: dest.x + 18,
-        y: dest.y + 8,
-        duration: 0.55,
+        x: dest.x,
+        y: dest.y - 16,
+        duration: 0.56,
         ease: 'power2.inOut',
-        onUpdate: () => drawHook(mark.node.x, topY, mark.node.y - 28),
+        onUpdate: () => drawHook(mark.node.x, topY, mark.node.y - 24, true),
       },
       '>-0.04',
     )
-    tl.to(mark.node.scale, { x: 0.22, y: 0.22, duration: 0.18, ease: 'power1.in' }, '>-0.08')
+    tl.to(mark.node.scale, { x: 0.25, y: 0.25, duration: 0.18, ease: 'power1.in' }, '>-0.08')
   })
 }
 
@@ -364,16 +489,18 @@ function layout() {
   const { width, height } = app.screen
   if (width < 8 || height < 8) return
   paintPond(width, height)
-  paintDeco(width, height)
+  paintShore(width, height)
   paintBucket()
+  const tip = rodTipPoint(width, height)
+  drawHook(tip.x, tip.y - 26, tip.y + 18, true)
   for (const mark of marks) {
     if (mark.caught) {
       mark.node.visible = false
       continue
     }
     mark.node.y = laneY(height, mark.lane)
-    if (mark.node.x < 70) mark.node.x = 70
-    if (mark.node.x > width - 70) mark.node.x = width - 70
+    if (mark.node.x < 76) mark.node.x = 76
+    if (mark.node.x > width - 76) mark.node.x = width - 76
     startSwim(mark)
   }
 }
@@ -389,13 +516,13 @@ async function waitForBox(el: HTMLElement) {
 async function boot() {
   const el = host.value
   if (!el) return
-  await waitForBox(el)
+  await Promise.all([waitForBox(el), preloadTextures()])
   if (dead) return
   const stage = new Application()
   await stage.init({
     width: Math.max(el.clientWidth, 280),
-    height: Math.max(el.clientHeight, 280),
-    background: '#3db8c7',
+    height: Math.max(el.clientHeight, 300),
+    background: '#2fb8cc',
     antialias: true,
     resolution: Math.min(window.devicePixelRatio || 1, 2),
     autoDensity: true,
@@ -412,19 +539,14 @@ async function boot() {
 
   bg = new Graphics()
   stage.stage.addChild(bg)
-  deco = new Container()
-  deco.eventMode = 'none'
-  stage.stage.addChild(deco)
-
-  hookLine = new Graphics()
-  hookLine.eventMode = 'none'
-  hookIcon = new Text({ text: '🪝', style: emojiFont(28) })
-  hookIcon.anchor.set(0.5)
-  hookIcon.eventMode = 'none'
-  hideHook()
-
+  shore = new Container()
+  shore.eventMode = 'none'
   bucket = new Container()
   bucket.eventMode = 'none'
+  hookLine = new Graphics()
+  hookLine.eventMode = 'none'
+  hookStar = buildStarHook()
+  hookStar.eventMode = 'none'
 
   await rebuildMarks()
 
@@ -447,13 +569,12 @@ onUnmounted(() => {
   dead = true
   observer?.disconnect()
   observer = null
-  hideHook()
   clearMarks()
-  deco = null
+  shore = null
   bg = null
   bucket = null
   hookLine = null
-  hookIcon = null
+  hookStar = null
   app?.destroy(true, true)
   app = null
 })
@@ -496,12 +617,15 @@ defineExpose({ liftFish, nudgeRemaining })
 .pond {
   position: relative;
   flex: 1;
-  min-height: 280px;
-  margin: 8px -6px;
-  border-radius: 36px;
+  min-height: 310px;
+  margin: 4px -4px;
+  border-radius: 34px;
   overflow: hidden;
-  background: linear-gradient(180deg, #9ee4ef 0%, #3db8c7 55%, #2a9aa8 100%);
-  box-shadow: inset 0 -18px 0 rgba(14, 80, 90, 0.12);
+  border: 4px solid rgba(255, 255, 255, 0.92);
+  background: linear-gradient(180deg, #6fc75d 0%, #39bfd2 30%, #1b899c 100%);
+  box-shadow:
+    0 10px 0 rgba(36, 102, 118, 0.24),
+    0 18px 28px rgba(24, 66, 82, 0.18);
 }
 
 .pond :deep(canvas) {

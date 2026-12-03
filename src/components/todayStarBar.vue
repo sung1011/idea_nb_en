@@ -71,10 +71,14 @@ watch(earned, async (next, prev) => {
         :data-today-star-slot="slot.filled ? 'filled' : 'empty'"
         aria-hidden="true"
       >
-        ⭐
+        <svg class="pip-svg" viewBox="0 0 36 36">
+          <path
+            d="M18 3c1.2 0 2.3.7 2.8 1.8l2.9 6.1 6.7 1c1.2.2 2.2 1 2.6 2.2.3 1.2 0 2.5-.9 3.3l-4.8 4.7 1.1 6.7c.2 1.2-.3 2.5-1.3 3.2-1 .7-2.3.8-3.4.2L18 29.1l-5.7 3.1c-1.1.6-2.4.5-3.4-.2-1-.7-1.5-2-1.3-3.2l1.1-6.7-4.8-4.7c-.9-.8-1.2-2.1-.9-3.3.4-1.2 1.4-2 2.6-2.2l6.7-1L15.2 4.8C15.7 3.7 16.8 3 18 3z"
+          />
+        </svg>
       </span>
     </div>
-    <p class="today-stars-count">{{ filledCount }}/{{ goal }}</p>
+    <p v-if="size !== 'compact'" class="today-stars-count">{{ filledCount }}/{{ goal }}</p>
   </div>
 </template>
 
@@ -82,24 +86,31 @@ watch(earned, async (next, prev) => {
 .today-stars {
   display: grid;
   justify-items: center;
-  gap: 4px;
+  gap: 5px;
   min-width: 0;
-  padding: 8px 12px;
-  border-radius: 22px;
+  padding: 9px 14px;
+  border-radius: 999px;
   color: var(--ink);
-  background: rgba(255, 255, 255, 0.88);
-  box-shadow: 0 6px 0 rgba(45, 58, 74, 0.1);
+  background: linear-gradient(180deg, #f3e3c6 0%, #e6cfa9 100%);
+  border: 2px solid rgba(255, 255, 255, 0.88);
+  box-shadow:
+    inset 0 3px 6px rgba(124, 84, 38, 0.18),
+    0 5px 0 #cca978,
+    0 8px 16px rgba(62, 42, 30, 0.08);
 }
 
 .today-stars.done {
-  background: #fff6d0;
-  box-shadow: 0 6px 0 rgba(244, 180, 0, 0.2);
+  background: linear-gradient(180deg, #fff3bd 0%, #ffe083 100%);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.8),
+    0 5px 0 #df9d10;
 }
 
 .today-stars-label {
   margin: 0;
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 800;
+  color: #6f4a23;
   letter-spacing: 0.04em;
 }
 
@@ -108,84 +119,98 @@ watch(earned, async (next, prev) => {
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-}
-
-.today-stars.crowded .slot {
-  width: 32px;
-  height: 32px;
-  font-size: 20px;
-}
-
-.today-stars.crowded.compact .slot {
-  width: 28px;
-  height: 28px;
-  font-size: 18px;
+  gap: 7px;
 }
 
 .slot {
   display: grid;
   place-items: center;
-  width: 42px;
-  height: 42px;
+  width: 38px;
+  height: 38px;
   border-radius: 50%;
-  background: #fff8e4;
-  border: 2px dashed #e4c56a;
-  font-size: 28px;
-  line-height: 1;
-  filter: grayscale(0.35);
-  opacity: 0.72;
+  background: rgba(138, 96, 48, 0.16);
+  box-shadow:
+    inset 0 3px 5px rgba(92, 58, 22, 0.28),
+    0 1px 0 rgba(255, 255, 255, 0.65);
+  transition: transform 0.2s ease, background 0.2s ease;
+}
+
+.pip-svg {
+  width: 26px;
+  height: 26px;
+  fill: #cbb28c;
+  stroke: #b1966e;
+  stroke-width: 1.6;
+  stroke-linejoin: round;
 }
 
 .slot.on {
-  background: #ffe27a;
-  border: 2px solid #f4b400;
-  filter: none;
-  opacity: 1;
-  box-shadow: 0 4px 0 rgba(244, 180, 0, 0.28);
+  background: radial-gradient(circle at 50% 35%, #fff8cf 0%, #ffe074 100%);
+  box-shadow:
+    inset 0 2px 0 #ffffff,
+    0 3px 0 #d48c08,
+    0 0 12px rgba(255, 206, 56, 0.55);
+}
+
+.slot.on .pip-svg {
+  fill: #ffc928;
+  stroke: #b56d04;
+  filter: drop-shadow(0 1px 0 rgba(255, 255, 255, 0.6));
 }
 
 .slot.pop {
   animation: popin 0.45s ease;
 }
 
+.today-stars.crowded .slot {
+  width: 30px;
+  height: 30px;
+}
+
+.today-stars.crowded .pip-svg {
+  width: 21px;
+  height: 21px;
+}
+
+.today-stars.crowded.compact .slot {
+  width: 26px;
+  height: 26px;
+}
+
+.today-stars.crowded.compact .pip-svg {
+  width: 18px;
+  height: 18px;
+}
+
 .today-stars-count {
   margin: 0;
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 800;
+  color: #6b4620;
 }
 
 .today-stars.compact {
-  padding: 6px 10px;
-  border-radius: 20px;
-  box-shadow: 0 4px 0 rgba(45, 58, 74, 0.08);
-}
-
-.today-stars.compact .today-stars-label {
-  font-size: 15px;
+  padding: 6px 12px;
+  border-radius: 999px;
 }
 
 .today-stars.compact .today-stars-row {
-  gap: 6px;
+  gap: 5px;
 }
 
 .today-stars.compact .slot {
-  width: 36px;
-  height: 36px;
-  font-size: 24px;
+  width: 32px;
+  height: 32px;
 }
 
-.today-stars.compact .today-stars-count {
-  font-size: 15px;
+.today-stars.compact .pip-svg {
+  width: 22px;
+  height: 22px;
 }
 
 .today-stars.large {
-  padding: 12px 16px;
-  border-radius: 26px;
-}
-
-.today-stars.large .today-stars-label {
-  font-size: 18px;
+  padding: 12px 18px;
+  border-radius: 30px;
 }
 
 .today-stars.large .today-stars-row {
@@ -193,12 +218,12 @@ watch(earned, async (next, prev) => {
 }
 
 .today-stars.large .slot {
-  width: 52px;
-  height: 52px;
-  font-size: 34px;
+  width: 48px;
+  height: 48px;
 }
 
-.today-stars.large .today-stars-count {
-  font-size: 20px;
+.today-stars.large .pip-svg {
+  width: 34px;
+  height: 34px;
 }
 </style>

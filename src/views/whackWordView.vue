@@ -204,7 +204,7 @@ onUnmounted(() => {
             size="sm"
           />
           <template v-else>
-            <word-pic :word="moleByHole[hole]?.word ?? ''" :size="64" />
+            <word-pic :word="moleByHole[hole]?.word ?? ''" :size="78" />
             <small>{{ moleByHole[hole]?.word }}</small>
           </template>
         </button>
@@ -212,7 +212,7 @@ onUnmounted(() => {
     </div>
 
     <p class="center hint">{{ progressText }} · 点对 {{ NEED_CORRECT }} 次就过关</p>
-    <big-button variant="listen" :disabled="locked" @click="replay">再听一次</big-button>
+    <big-button variant="listen" :disabled="locked" @click="replay">🔊 再听一次</big-button>
     <level-clear-sheet
       :open="showClearSheet"
       :chapter-complete="chapterComplete"
@@ -228,78 +228,90 @@ onUnmounted(() => {
 
 <style scoped>
 .whack {
-  gap: 12px;
+  gap: 10px;
 }
 
 .gate-tag {
-  margin: 8px 0 0;
-  font-weight: 700;
-  color: #15803d;
+  margin: 4px 0 0;
+  font-weight: 800;
+  color: #1f6b3b;
 }
 
 .replay-hint {
-  margin: 4px 0 0;
-  font-size: 15px;
-  font-weight: 650;
-  color: #15803d;
+  margin: 2px 0 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: #1f6b3b;
 }
 
 .lawn {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 14px 12px;
-  min-height: 320px;
-  margin: 8px 0 4px;
-  padding: 16px 10px 18px;
-  border-radius: 32px;
+  min-height: 332px;
+  margin: 6px 0 4px;
+  padding: 16px 12px 20px;
+  border-radius: 34px;
+  border: 4px solid rgba(255, 255, 255, 0.9);
   background:
-    radial-gradient(circle at 20% 20%, rgba(255, 255, 255, 0.2), transparent 36%),
-    linear-gradient(180deg, #8ee08f 0%, #4caf7a 100%);
-  box-shadow: 0 10px 0 rgba(45, 58, 74, 0.1);
+    radial-gradient(circle at 22% 18%, rgba(255, 255, 255, 0.28), transparent 36%),
+    linear-gradient(180deg, #96e47c 0%, #58ba54 68%, #449942 100%);
+  box-shadow:
+    inset 0 4px 0 rgba(255, 255, 255, 0.4),
+    0 10px 0 #377d36,
+    0 18px 28px rgba(34, 72, 34, 0.18);
 }
 
 .hole {
   position: relative;
-  min-height: 140px;
+  min-height: 146px;
   display: grid;
   place-items: end center;
   overflow: hidden;
-  padding-bottom: 10px;
+  padding-bottom: 12px;
 }
 
 .rim {
   position: absolute;
-  left: 16%;
-  right: 16%;
-  bottom: 8px;
-  height: 28px;
+  left: 12%;
+  right: 12%;
+  bottom: 6px;
+  height: 32px;
   border-radius: 50%;
-  background: #3d2a1a;
-  box-shadow: inset 0 8px 0 rgba(0, 0, 0, 0.25);
+  background: radial-gradient(ellipse at 50% 60%, #3d2410 0%, #5c381b 70%, #7d4f29 100%);
+  border: 3px solid #9c6a3e;
+  box-shadow:
+    inset 0 8px 8px rgba(0, 0, 0, 0.38),
+    0 4px 0 rgba(36, 78, 32, 0.35);
 }
 
 .mole {
   position: relative;
   z-index: 1;
-  min-width: 104px;
-  min-height: 104px;
-  padding: 8px 10px 12px;
-  border-radius: 28px 28px 22px 22px;
-  background: linear-gradient(180deg, #f6d7a8 0%, #d4a373 100%);
-  box-shadow: 0 8px 0 rgba(61, 42, 26, 0.28);
+  min-width: 118px;
+  min-height: 116px;
+  padding: 8px 10px 10px;
+  border-radius: 32px 32px 22px 22px;
+  background: linear-gradient(180deg, #fffdf8 0%, #f5dfba 100%);
+  border: 3px solid #ffffff;
+  box-shadow:
+    inset 0 3px 0 #ffffff,
+    0 8px 0 #b88d58,
+    0 10px 16px rgba(46, 28, 12, 0.24);
   display: grid;
   justify-items: center;
   gap: 2px;
-  font-weight: 700;
+  font-weight: 800;
 }
 
 .mole :deep(.word-pic) {
-  width: 64px;
-  height: 64px;
+  width: 78px;
+  height: 78px;
 }
 
 .mole small {
-  font-size: 18px;
+  font-size: 19px;
+  color: var(--ink);
 }
 
 .hint {

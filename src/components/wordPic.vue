@@ -61,8 +61,10 @@ watch(
 
 .word-pic.wide {
   width: 100%;
-  aspect-ratio: 16 / 9;
+  aspect-ratio: 4 / 3;
+  max-height: 136px;
   height: auto;
+  padding: 4px;
 }
 
 .word-pic img {
@@ -71,6 +73,7 @@ watch(
   height: 100%;
   object-fit: contain;
   pointer-events: none;
+  filter: drop-shadow(0 5px 8px rgba(62, 42, 30, 0.16));
 }
 
 .word-pic:not(.sized):not(.wide) img {

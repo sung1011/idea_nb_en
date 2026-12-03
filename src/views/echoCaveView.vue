@@ -212,17 +212,28 @@ onUnmounted(() => {
 .echo {
   position: relative;
   overflow: hidden;
-  min-height: 230px;
+  min-height: 252px;
   justify-content: center;
+  gap: 4px;
 }
 
 .echo.listening {
-  box-shadow: 0 0 0 4px rgba(196, 181, 253, 0.45);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.35),
+    0 0 0 4px rgba(196, 181, 253, 0.55),
+    0 0 28px rgba(167, 139, 250, 0.4);
 }
 
 .art {
-  width: 140px;
-  height: 140px;
+  width: 156px;
+  height: 156px;
+  padding: 10px;
+  border-radius: 30px;
+  background: radial-gradient(circle at 50% 42%, #fffdf8 0%, #f5e6cc 100%);
+  border: 3px solid rgba(255, 255, 255, 0.9);
+  box-shadow: 0 8px 18px rgba(12, 6, 30, 0.36);
+  display: grid;
+  place-items: center;
   font-size: 84px;
   line-height: 1;
 }
@@ -230,14 +241,16 @@ onUnmounted(() => {
 .word {
   margin: 8px 0 0;
   font-size: 40px;
-  font-weight: 700;
+  font-weight: 800;
+  text-shadow: 0 2px 6px rgba(12, 6, 30, 0.45);
 }
 
 .sentence {
-  margin: 4px 0 0;
+  margin: 2px 0 0;
   font-size: 20px;
-  font-weight: 650;
+  font-weight: 700;
   line-height: 1.35;
+  color: #f3ecff;
 }
 
 .rings {

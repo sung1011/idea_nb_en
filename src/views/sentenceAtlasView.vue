@@ -21,6 +21,7 @@ type SentenceRow = {
 const router = useRouter()
 const { chapters, unlockedCount, total } = useSentenceAtlas()
 const busy = ref(false)
+const sentencesIcon = `${import.meta.env.BASE_URL}ui/dock-sentences.webp`
 
 async function onTap(row: SentenceRow, event: MouseEvent) {
   if (!row.unlocked || busy.value) return
@@ -41,17 +42,17 @@ function onLeave() {
 <template>
   <section class="screen atlas">
     <header class="top-row">
-      <button class="ghost-btn" type="button" @click="onLeave">首页</button>
+      <button class="ghost-btn" type="button" @click="onLeave">← 首页</button>
       <star-bar />
     </header>
 
-    <div class="hero center">
-      <p class="eyebrow">Sentence Atlas</p>
-      <h1 class="title-lg">句子图鉴</h1>
-      <p class="sub">点开学过的句子听听看 · 逛图鉴不加星星</p>
+    <div class="hero-bar">
+      <img :src="sentencesIcon" alt="" class="hero-icon" />
+      <div>
+        <h1 class="title-lg">句子图鉴</h1>
+        <p class="sub">已打开 {{ unlockedCount }} / {{ total }} · 点句子听朗读</p>
+      </div>
     </div>
-
-    <p class="progress-line center">已打开 {{ unlockedCount }} / {{ total }}</p>
 
     <chapter-jump :chapters="chapters" />
 
@@ -73,12 +74,13 @@ function onLeave() {
             >
               <span class="thumb">
                 <number-clay v-if="row.numeral != null" :value="row.numeral" size="sm" />
-                <word-pic v-else wide :word="row.word" />
+                <word-pic v-else :word="row.word" :size="68" />
               </span>
               <span class="copy">
                 <b>{{ row.sentence }}</b>
                 <small v-if="row.zh">{{ row.zh }}</small>
               </span>
+              <span v-if="row.unlocked" class="speak-dot" aria-hidden="true">🔊</span>
             </button>
           </div>
         </section>
@@ -99,26 +101,29 @@ function onLeave() {
   flex-shrink: 0;
 }
 
-.eyebrow {
-  margin: 8px 0 0;
-  font-size: 15px;
-  color: var(--muted);
+.hero-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 4px 2px;
 }
 
-.progress-line {
-  margin: 4px 0 0;
-  font-weight: 700;
+.hero-icon {
+  width: 58px;
+  height: 58px;
+  object-fit: contain;
+  filter: drop-shadow(0 5px 8px rgba(62, 42, 30, 0.18));
 }
 
 .book {
   display: grid;
-  gap: 18px;
-  margin-top: 4px;
-  padding-bottom: 12px;
+  gap: 20px;
+  margin-top: 2px;
+  padding-bottom: 14px;
 }
 
 .chapter {
-  scroll-margin-top: 88px;
+  scroll-margin-top: 72px;
 }
 
 .lesson {
@@ -126,29 +131,31 @@ function onLeave() {
 }
 
 .lesson-tag {
-  margin: 0 0 6px;
-  font-size: 15px;
-  font-weight: 750;
+  margin: 0 0 6px 4px;
+  font-size: 14px;
+  font-weight: 800;
   color: var(--muted);
 }
 
 .rows {
   display: grid;
-  gap: 8px;
+  gap: 9px;
 }
 
 .sentence-row {
   width: 100%;
-  min-height: 64px;
-  padding: 8px 10px;
-  border-radius: 20px;
-  background: #fff;
-  box-shadow: 0 6px 0 rgba(45, 58, 74, 0.1);
+  min-height: 78px;
+  padding: 8px 14px 8px 10px;
+  border-radius: 24px;
+  background: linear-gradient(180deg, #fffdf9 0%, #faecd0 100%);
+  border: 2px solid #ffffff;
+  box-shadow: 0 6px 0 #d5bc92;
   display: grid;
-  grid-template-columns: 136px 1fr;
-  gap: 10px;
+  grid-template-columns: 76px 1fr auto;
+  gap: 12px;
   align-items: center;
   text-align: left;
+  transition: transform 0.12s ease;
 }
 
 .sentence-row:active:not(.locked) {
@@ -156,62 +163,61 @@ function onLeave() {
 }
 
 .thumb {
-  width: 136px;
-  aspect-ratio: 16 / 9;
-  height: auto;
+  width: 76px;
+  height: 76px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.72);
   display: grid;
   place-items: center;
 }
 
-.thumb :deep(.word-pic) {
-  width: 100%;
-  height: 100%;
-}
-
 .thumb :deep(.number-clay) {
-  transform: scale(0.9);
+  transform: scale(0.85);
 }
 
 .copy {
   min-width: 0;
   display: grid;
-  gap: 2px;
+  gap: 3px;
 }
 
 .copy b {
-  font-size: 16px;
-  font-weight: 750;
+  font-size: 17px;
+  font-weight: 800;
   line-height: 1.25;
+  color: var(--ink);
 }
 
 .copy small {
-  font-size: 15px;
-  font-weight: 650;
-  color: #8a7564;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.speak-dot {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: #ede4ff;
+  display: grid;
+  place-items: center;
+  font-size: 16px;
 }
 
 .locked {
-  background: #e4e9ee;
-  box-shadow: 0 6px 0 rgba(45, 58, 74, 0.06);
-  color: #8b97a3;
+  background: #eadbc2;
+  border-color: rgba(255, 255, 255, 0.45);
+  box-shadow: inset 0 3px 6px rgba(112, 76, 36, 0.16);
+  color: #8f7960;
 }
 
 .locked .thumb {
-  filter: grayscale(1) brightness(0.7);
+  background: rgba(255, 255, 255, 0.25);
+  filter: brightness(0.2) sepia(0.4) opacity(0.24);
 }
 
 .locked .copy b,
 .locked .copy small {
-  color: #8b97a3;
-}
-
-@media (min-width: 768px) {
-  .sentence-row {
-    grid-template-columns: 220px 1fr;
-  }
-
-  .thumb {
-    width: 220px;
-  }
+  color: #8f7960;
 }
 </style>

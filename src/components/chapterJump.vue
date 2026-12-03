@@ -30,22 +30,27 @@ function jump(chapterId: string) {
   z-index: 5;
   flex-shrink: 0;
   display: flex;
-  gap: 6px;
+  gap: 7px;
   overflow-x: auto;
   margin: 0 -2px;
-  padding: 8px 2px;
-  background: linear-gradient(180deg, rgba(184, 232, 245, 0.96), rgba(184, 232, 245, 0.92));
+  padding: 8px 6px 10px;
+  border-radius: 22px;
+  background: rgba(255, 250, 238, 0.88);
+  backdrop-filter: blur(6px);
+  box-shadow: 0 4px 12px rgba(62, 42, 30, 0.08);
 }
 
 .chapter-jump button {
-  flex: 0 0 44px;
-  min-height: 44px;
-  border-radius: 999px;
-  background: #fff;
+  flex: 0 0 42px;
+  min-height: 42px;
+  border-radius: 14px;
+  background: linear-gradient(180deg, #fffdf8 0%, #f5e3c2 100%);
+  border: 2px solid #ffffff;
   color: var(--ink);
   font-size: 16px;
   font-weight: 800;
-  box-shadow: 0 4px 0 rgba(45, 58, 74, 0.12);
+  box-shadow: 0 4px 0 #d4ba90;
+  transition: transform 0.1s ease;
 }
 
 .chapter-jump button:active {

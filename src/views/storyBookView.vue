@@ -14,6 +14,7 @@ import { levelWordList } from '../data/gateWords'
 import { preloadWordCards } from '../data/phonicsFamily'
 import { sentenceForWord } from '../data/shortSentences'
 import { bookCoverLine } from '../data/spokenLines'
+import { stickerImage } from '../data/stickers'
 import {
   gateBookBlendHint,
   gateBookCoverHint,
@@ -299,19 +300,24 @@ onUnmounted(() => {
       <p class="page-mark">{{ pageMark }}</p>
 
       <template v-if="isCover">
-        <p class="cover-emoji floaty" aria-hidden="true">{{ coverEmoji }}</p>
+        <img
+          v-if="stickerImage(`rise${chapterNo || 1}`)"
+          :src="stickerImage(`rise${chapterNo || 1}`) ?? ''"
+          alt=""
+          class="cover-medallion floaty"
+        />
+        <p v-else class="cover-emoji floaty" aria-hidden="true">{{ coverEmoji }}</p>
         <button class="cover-title" type="button" :disabled="locked" @click="hearTitle">
           {{ bookTitle }}
         </button>
         <button class="pic-btn" type="button" :disabled="locked" @click="hearWord(focus)">
-          <word-pic :word="focus" :size="120" />
+          <word-pic :word="focus" :size="144" />
         </button>
-        <p class="cover-badge" aria-hidden="true">📖</p>
       </template>
 
       <template v-else-if="story">
         <button class="pic-btn" type="button" :disabled="locked" @click="hearWord(story.word)">
-          <word-pic :word="story.word" :size="104" />
+          <word-pic :word="story.word" :size="136" />
         </button>
         <button
           ref="cvcEl"
@@ -500,6 +506,13 @@ onUnmounted(() => {
   color: var(--muted);
 }
 
+.cover-medallion {
+  width: 76px;
+  height: 76px;
+  object-fit: contain;
+  filter: drop-shadow(0 5px 8px rgba(62, 42, 30, 0.18));
+}
+
 .cover-emoji {
   margin: 0;
   font-size: 64px;
@@ -508,12 +521,13 @@ onUnmounted(() => {
 
 .cover-title {
   margin: 0;
-  padding: 8px 16px;
-  min-height: var(--touch);
+  padding: 8px 20px;
+  min-height: 60px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.72);
-  box-shadow: 0 5px 0 rgba(244, 180, 0, 0.22);
-  font-size: 28px;
+  background: linear-gradient(180deg, #ffffff 0%, #faecd0 100%);
+  border: 2px solid #ffffff;
+  box-shadow: 0 5px 0 #d5bc92;
+  font-size: 26px;
   font-weight: 800;
   line-height: 1.15;
 }

@@ -6,36 +6,45 @@ import { playTap } from '../composables/useSfx'
 import { chapterKidTitle, getChapterNumber, getLesson } from '../data/chapters'
 import {
   comingSoonCopy,
-  focusWordHint,
-  lessonProgressCopy,
-  nextLevelCopy,
   nextLevelCtaCopy,
 } from '../data/todayTasks'
+import wordPic from './wordPic.vue'
+
 const router = useRouter()
 const { today, lesson, nextLevel, nextRoute, ensureTodayTask } = useProgress()
 ensureTodayTask()
 
-const chapterNo = computed(() => getChapterNumber(lesson.value?.chapterId ?? ''))
 const lessonNo = computed(() => lesson.value?.order ?? 1)
 const soon = computed(() => lesson.value?.status === 'soon')
 const done = computed(() => !nextLevel.value && lesson.value?.status === 'cleared')
-const chapterLine = computed(() => {
+
+const badgeLine = computed(() => {
   const id = lesson.value?.chapterId ?? ''
   const no = getChapterNumber(id)
   if (!no) return '动物岛'
-  return `第${no}章 · ${chapterKidTitle(id)}`
+  return `第${no}章 · ${chapterKidTitle(id)} · 第${lessonNo.value}课`
 })
-const progressText = computed(() =>
-  lessonProgressCopy(chapterNo.value, lessonNo.value, lesson.value?.clearedCount ?? 0, lesson.value?.levelTotal ?? 0, {
-    soon: soon.value,
-    clearedLesson: done.value,
-  }),
+
+const totalPips = computed(() => Math.max(1, Math.min(8, lesson.value?.levelTotal || 7)))
+const clearedPips = computed(() => Math.min(totalPips.value, lesson.value?.clearedCount ?? 0))
+
+const starPips = computed(() =>
+  Array.from({ length: totalPips.value }, (_, index) => ({
+    index,
+    state:
+      index < clearedPips.value
+        ? 'lit'
+        : index === clearedPips.value && !done.value && !soon.value
+          ? 'active'
+          : 'empty',
+  })),
 )
-const nextLine = computed(() => {
-  if (nextLevel.value) return nextLevelCopy(nextLevel.value.titleZh)
-  if (soon.value) return comingSoonCopy()
-  return '课表先玩到这里啦'
+
+const previewWord = computed(() => {
+  if (done.value) return ''
+  return (nextLevel.value?.focusWord || today.focusWord || nextLevel.value?.words?.[0] || '').trim()
 })
+
 const ctaLabel = computed(() => {
   if (soon.value) return comingSoonCopy()
   if (!nextLevel.value) return '看章节奖励'
@@ -47,133 +56,261 @@ const ctaLabel = computed(() => {
     meta?.order,
   )
 })
-const focusLine = computed(() => {
-  if (done.value) return ''
-  const word = today.focusWord?.trim()
-  return word ? focusWordHint(word) : ''
-})
 
 function goNext() {
   playTap()
   void router.push(nextRoute.value)
 }
+
+function goIsland() {
+  playTap()
+  void router.push('/animal-island')
+}
 </script>
 
 <template>
-  <div class="goal-bar" :class="{ done }" data-chapter-goal-bar aria-live="polite">
-    <p class="today-kicker">今天玩</p>
-    <p class="today-chapter">{{ chapterLine }}</p>
-    <div class="goal-main">
-      <span class="goal-mark" aria-hidden="true">{{ done ? '✓' : '🎯' }}</span>
-      <div class="goal-copy">
-        <p class="goal-task">{{ progressText }}</p>
-        <p class="goal-next">{{ nextLine }}</p>
-        <p v-if="focusLine" class="goal-focus">{{ focusLine }}</p>
+  <div class="goal-wrap" :class="{ done }" data-chapter-goal-bar aria-live="polite">
+    <div class="goal-card">
+      <div class="goal-head">
+        <button type="button" class="chapter-pill" @click="goIsland">
+          <span>🏝️ {{ badgeLine }}</span>
+          <span class="map-arrow" aria-hidden="true">地图 ›</span>
+        </button>
+      </div>
+
+      <div class="goal-tray">
+        <div v-if="previewWord" class="word-preview" :title="previewWord">
+          <word-pic :word="previewWord" :size="52" />
+        </div>
+        <div class="pips-grid" :aria-label="`本课进度 ${clearedPips} / ${totalPips}`">
+          <span
+            v-for="pip in starPips"
+            :key="pip.index"
+            class="pip-slot"
+            :class="pip.state"
+            aria-hidden="true"
+          >
+            <svg class="pip-star" viewBox="0 0 36 36">
+              <defs>
+                <linearGradient :id="`goalHalf-${pip.index}`" x1="0" y1="0" x2="1" y2="0">
+                  <stop offset="50%" stop-color="#FFC928" />
+                  <stop offset="50%" stop-color="#CBB28C" />
+                </linearGradient>
+              </defs>
+              <path
+                d="M18 3c1.2 0 2.3.7 2.8 1.8l2.9 6.1 6.7 1c1.2.2 2.2 1 2.6 2.2.3 1.2 0 2.5-.9 3.3l-4.8 4.7 1.1 6.7c.2 1.2-.3 2.5-1.3 3.2-1 .7-2.3.8-3.4.2L18 29.1l-5.7 3.1c-1.1.6-2.4.5-3.4-.2-1-.7-1.5-2-1.3-3.2l1.1-6.7-4.8-4.7c-.9-.8-1.2-2.1-.9-3.3.4-1.2 1.4-2 2.6-2.2l6.7-1L15.2 4.8C15.7 3.7 16.8 3 18 3z"
+                :fill="pip.state === 'active' ? `url(#goalHalf-${pip.index})` : undefined"
+              />
+            </svg>
+          </span>
+        </div>
       </div>
     </div>
+
     <button class="goal-cta" type="button" data-next-level-cta @click="goNext">
-      {{ ctaLabel }}
+      <span class="cta-shine" aria-hidden="true" />
+      <span class="cta-play" aria-hidden="true">▶</span>
+      <span class="cta-text">{{ ctaLabel }}</span>
     </button>
-    <p v-if="done" class="goal-ok">做好啦</p>
   </div>
 </template>
 
 <style scoped>
-.goal-bar {
+.goal-wrap {
   width: 100%;
-  padding: 12px 14px;
-  border-radius: 22px;
-  background: rgba(255, 255, 255, 0.88);
-  box-shadow: 0 8px 0 rgba(45, 58, 74, 0.08);
-}
-
-.goal-bar.done {
-  background: #e4f8ec;
-  box-shadow: 0 8px 0 rgba(76, 175, 122, 0.16);
-}
-
-.goal-main {
   display: grid;
-  grid-template-columns: 32px 1fr;
-  gap: 8px;
-  align-items: center;
+  gap: 12px;
 }
 
-.goal-mark {
+.goal-card {
+  width: 100%;
+  padding: 12px 14px 14px;
+  border-radius: 30px;
+  background: linear-gradient(180deg, #fffef9 0%, #faedd4 100%);
+  border: 3px solid #ffffff;
+  box-shadow:
+    inset 0 3px 0 #ffffff,
+    inset 0 -3px 0 rgba(206, 176, 128, 0.38),
+    0 9px 0 rgba(154, 112, 58, 0.22),
+    0 16px 26px rgba(32, 74, 92, 0.14);
+  display: grid;
+  gap: 10px;
+}
+
+.goal-wrap.done .goal-card {
+  background: linear-gradient(180deg, #f3fff7 0%, #dcf7e6 100%);
+}
+
+.goal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.chapter-pill {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(234, 214, 180, 0.55);
+  color: #5c3a19;
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.map-arrow {
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #8a561e;
+  font-size: 13px;
+  font-weight: 800;
+  box-shadow: 0 2px 0 rgba(154, 112, 58, 0.18);
+}
+
+.goal-tray {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 22px;
+  background: #ead8b8;
+  box-shadow:
+    inset 0 4px 8px rgba(114, 76, 34, 0.2),
+    0 2px 0 rgba(255, 255, 255, 0.85);
+}
+
+.word-preview {
+  width: 64px;
+  height: 64px;
+  flex-shrink: 0;
+  border-radius: 18px;
+  background: linear-gradient(180deg, #ffffff 0%, #fff6e3 100%);
+  border: 2px solid #ffffff;
+  box-shadow: 0 4px 0 #cbb086;
   display: grid;
   place-items: center;
-  width: 32px;
-  height: 32px;
+}
+
+.pips-grid {
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+}
+
+.pip-slot {
+  width: 36px;
+  height: 36px;
   border-radius: 50%;
-  background: #fff6d8;
-  font-size: 18px;
-  font-weight: 800;
+  background: rgba(128, 86, 40, 0.16);
+  box-shadow:
+    inset 0 3px 5px rgba(92, 58, 22, 0.28),
+    0 1px 0 rgba(255, 255, 255, 0.65);
+  display: grid;
+  place-items: center;
 }
 
-.goal-bar.done .goal-mark {
-  background: #c8f0d6;
-  color: var(--ok);
+.pip-star {
+  width: 25px;
+  height: 25px;
+  fill: #cbb28c;
+  stroke: #b0956d;
+  stroke-width: 1.6;
+  stroke-linejoin: round;
 }
 
-.goal-copy {
-  min-width: 0;
+.pip-slot.lit {
+  background: radial-gradient(circle at 50% 35%, #fff8cf 0%, #ffe074 100%);
+  box-shadow:
+    inset 0 2px 0 #ffffff,
+    0 3px 0 #d48c08,
+    0 0 10px rgba(255, 206, 56, 0.5);
 }
 
-.goal-task {
-  margin: 0;
-  font-size: 17px;
-  font-weight: 750;
-  line-height: 1.25;
+.pip-slot.lit .pip-star {
+  fill: #ffc928;
+  stroke: #b56d04;
 }
 
-.goal-next {
-  margin: 4px 0 0;
-  font-size: 15px;
-  font-weight: 700;
-  color: var(--ink);
+.pip-slot.active {
+  background: radial-gradient(circle at 50% 35%, #fffdf0 0%, #ffecb0 100%);
+  box-shadow:
+    0 0 0 4px rgba(255, 184, 36, 0.35),
+    0 3px 0 #cfa034;
+  animation: pulse 2.2s ease-in-out infinite;
 }
 
-.today-kicker {
-  margin: 0;
-  font-size: 15px;
-  font-weight: 800;
-  color: #9a5b12;
-}
-
-.today-chapter {
-  margin: 2px 0 8px;
-  font-size: 20px;
-  font-weight: 800;
-}
-
-.goal-focus {
-  margin: 4px 0 0;
-  font-size: 15px;
-  font-weight: 650;
-  color: var(--ink);
+.pip-slot.active .pip-star {
+  stroke: #b56d04;
 }
 
 .goal-cta {
+  position: relative;
   width: 100%;
-  margin-top: 12px;
-  min-height: 64px;
-  padding: 0 16px;
+  min-height: 70px;
+  padding: 0 22px;
   border-radius: 999px;
-  background: linear-gradient(180deg, #ffc56d 0%, var(--btn) 100%);
-  color: var(--btn-ink);
-  font-size: 22px;
+  background: linear-gradient(180deg, #ffd978 0%, #ffa230 52%, #f27d12 100%);
+  border: 3px solid rgba(255, 248, 225, 0.9);
+  color: #ffffff;
+  font-size: 24px;
   font-weight: 800;
-  box-shadow: 0 6px 0 #d97706;
+  letter-spacing: 0.02em;
+  text-shadow: 0 2px 0 rgba(156, 68, 4, 0.58);
+  box-shadow:
+    inset 0 -4px 0 rgba(176, 74, 4, 0.3),
+    0 8px 0 #c25906,
+    0 14px 24px rgba(194, 89, 6, 0.32);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  overflow: hidden;
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
 }
 
 .goal-cta:active {
-  transform: translateY(2px);
+  transform: translateY(4px);
+  box-shadow:
+    0 4px 0 #c25906,
+    0 8px 14px rgba(194, 89, 6, 0.24);
 }
 
-.goal-ok {
-  margin: 8px 0 0;
-  font-size: 15px;
-  font-weight: 700;
-  color: var(--ok);
+.cta-shine {
+  position: absolute;
+  left: 24px;
+  right: 24px;
+  top: 6px;
+  height: 12px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.65) 0%, rgba(255, 255, 255, 0) 100%);
+  pointer-events: none;
+}
+
+.cta-play {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: #ffffff;
+  color: #ef7c12;
+  font-size: 18px;
+  padding-left: 3px;
+  display: grid;
+  place-items: center;
+  text-shadow: none;
+  box-shadow: 0 3px 0 rgba(164, 72, 6, 0.28);
+  flex-shrink: 0;
+}
+
+.cta-text {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 </style>

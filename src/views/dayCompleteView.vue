@@ -11,12 +11,13 @@ import { tweenCelebrate, tweenPopUp } from '../composables/useMotion'
 import { pickPraise, playSuccess, speak } from '../composables/useSpeech'
 import { CHAPTER_1_ID, chapterKidTitle, getChapterNumber } from '../data/chapters'
 import { practiceChapterIdFromQuery } from '../data/playGallery'
-import { stickerById, stickerLabel } from '../data/stickers'
+import { stickerById, stickerImage, stickerLabel } from '../data/stickers'
 import { chapterDoneCopy } from '../data/todayTasks'
 
 const router = useRouter()
 const route = useRoute()
 const { state, getChapterProgress, latestClearedChapterId, claimDayCompleteRewards } = useProgress()
+const islandMascot = `${import.meta.env.BASE_URL}ui/home-island.webp`
 
 const claim = claimDayCompleteRewards(
   practiceChapterIdFromQuery(route.query.chapter) ?? latestClearedChapterId() ?? CHAPTER_1_ID,
@@ -105,13 +106,11 @@ function enterMeadow() {
 
     <div class="center party">
       <div class="burst-wrap">
-        <span class="spark s1" aria-hidden="true">✨</span>
-        <span class="spark s2" aria-hidden="true">⭐</span>
-        <span class="spark s3" aria-hidden="true">🎈</span>
-        <span class="spark s4" aria-hidden="true">🎉</span>
-        <div ref="burstEl" class="burst popin" aria-hidden="true">🐱</div>
+        <div ref="burstEl" class="burst popin" aria-hidden="true">
+          <img :src="islandMascot" alt="" class="burst-island" />
+        </div>
       </div>
-      <h1 class="title-xl">Day Complete</h1>
+      <h1 class="title-xl">Chapter Clear!</h1>
       <p class="zh">{{ titleZh }}</p>
       <p class="sub">{{ leadLine }}</p>
       <div class="chapter-stars" :aria-label="`这一章的星星 ${chapterStars} / ${chapter.levelTotal}`">
@@ -126,8 +125,14 @@ function enterMeadow() {
         class="sticker-card"
         :class="{ fresh: claim.freshClaim && claim.ready, muted: !claim.ready }"
       >
-        <span class="sticker-emoji" aria-hidden="true">{{ sticker.emoji }}</span>
-        <p class="sticker-kicker">{{ claim.freshClaim && claim.stickerGranted ? '新贴纸' : '章节徽章' }}</p>
+        <img
+          v-if="stickerImage(sticker.id)"
+          :src="stickerImage(sticker.id) ?? ''"
+          alt=""
+          class="sticker-medallion"
+        />
+        <span v-else class="sticker-emoji" aria-hidden="true">{{ sticker.emoji }}</span>
+        <p class="sticker-kicker">{{ claim.freshClaim && claim.stickerGranted ? '新贴纸徽章' : '章节徽章' }}</p>
         <p class="sticker-name">{{ sticker.label }}</p>
         <p class="sticker-line">{{ stickerLine }}</p>
       </div>
@@ -147,9 +152,9 @@ function enterMeadow() {
     </div>
 
     <div class="complete-actions">
-      <big-button v-if="storyOpen" @click="hearStory">听本章故事</big-button>
-      <big-button :variant="storyOpen ? 'soft' : 'primary'" @click="router.push('/')">回家</big-button>
-      <button class="album-link" type="button" @click="router.push('/sticker-album')">看贴纸相册</button>
+      <big-button v-if="storyOpen" @click="hearStory">📖 听本章故事</big-button>
+      <big-button :variant="storyOpen ? 'soft' : 'primary'" @click="router.push('/')">回首页</big-button>
+      <button class="album-link" type="button" @click="router.push('/sticker-album')">看贴纸手账本</button>
     </div>
     <hatch-overlay v-if="showHatch && hatchAnimal" :animal="hatchAnimal" @done="enterMeadow" />
   </section>
@@ -157,7 +162,7 @@ function enterMeadow() {
 
 <style scoped>
 .complete :deep(.title-xl) {
-  font-size: 28px;
+  font-size: 30px;
 }
 
 .complete {
@@ -178,65 +183,44 @@ function enterMeadow() {
 .complete-actions {
   flex-shrink: 0;
   display: grid;
-  gap: 4px;
+  gap: 6px;
 }
 
 .burst-wrap {
   position: relative;
-  width: 120px;
-  height: 88px;
+  width: 170px;
+  height: 118px;
   display: grid;
   place-items: center;
   flex-shrink: 0;
 }
 
 .burst {
-  font-size: 56px;
-  line-height: 1;
+  width: 100%;
+  height: 100%;
 }
 
-.spark {
-  position: absolute;
-  font-size: 22px;
-  animation: sparkle 1.6s ease-in-out infinite;
-}
-
-.s1 {
-  left: 4px;
-  top: 8px;
-}
-
-.s2 {
-  right: 0;
-  top: 2px;
-  animation-delay: 0.25s;
-}
-
-.s3 {
-  left: 0;
-  bottom: 10px;
-  animation-delay: 0.45s;
-}
-
-.s4 {
-  right: 6px;
-  bottom: 6px;
-  animation-delay: 0.7s;
+.burst-island {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 8px 14px rgba(46, 32, 16, 0.2));
 }
 
 .zh {
-  margin: 6px 0 0;
+  margin: 4px 0 0;
   font-size: 22px;
-  font-weight: 650;
+  font-weight: 800;
 }
 
 .chapter-stars {
   width: 100%;
   margin-top: 10px;
   padding: 10px 14px;
-  border-radius: 22px;
-  background: #fff6d0;
-  box-shadow: 0 6px 0 rgba(244, 180, 0, 0.2);
+  border-radius: 24px;
+  background: linear-gradient(180deg, #fff9d9 0%, #ffe699 100%);
+  border: 2px solid #ffffff;
+  box-shadow: 0 6px 0 #d99b26;
   display: grid;
   justify-items: center;
   gap: 2px;
@@ -244,8 +228,9 @@ function enterMeadow() {
 
 .chapter-stars-label {
   margin: 0;
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 800;
+  color: #6b461e;
 }
 
 .chapter-stars b {
@@ -262,18 +247,28 @@ function enterMeadow() {
   width: 100%;
   margin-top: 14px;
   padding: 18px 16px 16px;
-  border-radius: 28px;
-  background: rgba(255, 255, 255, 0.9);
-  box-shadow: 0 10px 0 rgba(45, 58, 74, 0.08);
+  border-radius: 30px;
+  background: linear-gradient(180deg, #fffef9 0%, #faecd0 100%);
+  border: 3px solid #ffffff;
+  box-shadow: 0 9px 0 #d5bc92;
+  display: grid;
+  justify-items: center;
 }
 
 .sticker-card.fresh {
-  background: linear-gradient(180deg, #fff7d6 0%, #fff 62%);
-  box-shadow: 0 10px 0 rgba(244, 180, 0, 0.18);
+  background: linear-gradient(180deg, #fffdf0 0%, #ffecb3 100%);
+  box-shadow: 0 9px 0 #d69820;
 }
 
 .sticker-card.muted {
   opacity: 0.72;
+}
+
+.sticker-medallion {
+  width: 104px;
+  height: 104px;
+  object-fit: contain;
+  filter: drop-shadow(0 6px 10px rgba(62, 42, 30, 0.22));
 }
 
 .sticker-emoji {
@@ -285,7 +280,7 @@ function enterMeadow() {
 .sticker-kicker {
   margin: 8px 0 0;
   font-size: 15px;
-  font-weight: 700;
+  font-weight: 800;
   color: var(--muted);
 }
 

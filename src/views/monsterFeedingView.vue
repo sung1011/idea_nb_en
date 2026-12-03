@@ -282,19 +282,20 @@ onUnmounted(() => {
 
 .stage {
   position: relative;
-  flex: 1 1 160px;
-  min-height: 140px;
-  max-height: 240px;
+  flex: 1 1 176px;
+  min-height: 150px;
+  max-height: 260px;
   display: grid;
   place-items: center;
   touch-action: none;
 }
 
 .monster {
-  width: min(280px, 78%);
-  transform-origin: 50% 82%;
+  width: min(276px, 76%);
+  transform-origin: 50% 84%;
   transition: transform 0.45s cubic-bezier(0.22, 0.82, 0.28, 1);
   will-change: transform;
+  filter: drop-shadow(0 10px 14px rgba(56, 32, 82, 0.2));
 }
 
 .monster-body {
@@ -311,10 +312,10 @@ onUnmounted(() => {
 
 .mouth {
   position: absolute;
-  left: 30%;
-  top: 52%;
-  width: 40%;
-  height: 22%;
+  left: 26%;
+  top: 36%;
+  width: 48%;
+  height: 28%;
   pointer-events: none;
 }
 
@@ -329,7 +330,7 @@ onUnmounted(() => {
 .puff {
   position: absolute;
   left: 34%;
-  top: 46%;
+  top: 42%;
   width: 32%;
   height: 22%;
   border-radius: 50%;
@@ -341,7 +342,7 @@ onUnmounted(() => {
 .star-pop {
   position: absolute;
   left: 44%;
-  top: 48%;
+  top: 42%;
   font-size: 36px;
   animation: pop-star 1s ease-out forwards;
   pointer-events: none;
@@ -350,7 +351,7 @@ onUnmounted(() => {
 .cards {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 10px;
+  gap: 12px;
   flex-shrink: 0;
   touch-action: none;
 }
@@ -358,10 +359,15 @@ onUnmounted(() => {
 .food {
   display: grid;
   place-items: center;
-  min-height: 156px;
-  border-radius: 24px;
-  background: #fff7e8;
-  box-shadow: 0 6px 0 #f3d7a4;
+  min-height: 148px;
+  padding: 8px;
+  border-radius: 28px;
+  background: linear-gradient(180deg, #fffdf9 0%, #faecd0 100%);
+  border: 3px solid #ffffff;
+  box-shadow:
+    inset 0 3px 0 #ffffff,
+    0 7px 0 #d5bc92,
+    0 12px 20px rgba(62, 42, 30, 0.1);
   touch-action: none;
   user-select: none;
   cursor: grab;
@@ -372,12 +378,15 @@ onUnmounted(() => {
   z-index: 5;
   cursor: grabbing;
   transition: none;
+  box-shadow:
+    0 14px 26px rgba(62, 42, 30, 0.24),
+    0 0 0 4px rgba(255, 186, 56, 0.55);
 }
 
 .food.gone {
-  background: rgba(255, 247, 232, 0.45);
-  box-shadow: none;
-  border: 3px dashed #e4b56a;
+  background: rgba(234, 216, 184, 0.52);
+  border: 3px dashed #cbb086;
+  box-shadow: inset 0 3px 6px rgba(112, 76, 36, 0.14);
   pointer-events: none;
   cursor: default;
 }

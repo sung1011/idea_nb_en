@@ -12,7 +12,6 @@ import {
   levelLockHint,
   nextLevelCtaCopy,
   replayAgainCopy,
-  replayClearedHintCopy,
 } from '../data/todayTasks'
 import bigButton from './bigButton.vue'
 
@@ -82,14 +81,6 @@ const startLabel = computed(() => {
   return '即将开放'
 })
 
-const parentLine = computed(() => {
-  const range = lessonMeta.value?.syllabusRange ?? ''
-  if (lesson.value?.status === 'soon') return `${range} 即将开放`.trim()
-  if (lesson.value?.status === 'cleared') return replayClearedHintCopy()
-  if ((lesson.value?.clearedCount ?? 0) > 0) return replayClearedHintCopy()
-  return range ? `家长小记：${range}，通关立刻开下一关。` : '家长小记：通关立刻开下一关。'
-})
-
 const progressTitle = computed(() =>
   lessonProgressCopy(chapterNo.value, lessonNo.value, lesson.value?.clearedCount ?? 0, lesson.value?.levelTotal ?? 0, {
     soon: lesson.value?.status === 'soon',
@@ -156,8 +147,13 @@ onBeforeUnmount(() => {
 <template>
   <div class="chapter-levels">
     <div class="card progress-card">
-      <p class="progress-title">{{ progressTitle }}</p>
-      <p v-if="lessonMeta" class="range-line">{{ lessonMeta.syllabusRange }} · {{ lessonMeta.titleEn }}</p>
+      <div class="head-row">
+        <div>
+          <p class="progress-title">{{ progressTitle }}</p>
+          <p v-if="lessonMeta" class="range-line">{{ lessonMeta.syllabusRange }} · {{ lessonMeta.titleEn }}</p>
+        </div>
+      </div>
+
       <div class="gates" role="list">
         <button
           v-for="row in levelRows"
@@ -178,28 +174,24 @@ onBeforeUnmount(() => {
           :aria-label="`第${row.order}关 ${row.titleZh}，${row.isNext ? '现在玩' : STATUS_LABEL[row.status]}`"
           @click="onLevelTap(row, $event)"
         >
-          <span class="gate-emoji" aria-hidden="true">{{ row.status === 'locked' ? '🔒' : row.emoji }}</span>
+          <span class="gate-badge" aria-hidden="true">{{ row.status === 'locked' ? '🔒' : row.emoji }}</span>
           <span class="gate-copy">
             <b class="gate-name">第{{ row.order }}关 · {{ row.titleZh }}</b>
             <small>{{ row.titleEn }}</small>
           </span>
           <span class="gate-mark">
-            <span
-              class="gate-star"
-              :class="{ on: row.status === 'cleared' }"
-              aria-hidden="true"
-            >⭐</span>
+            <span class="gate-star" :class="{ on: row.status === 'cleared' }" aria-hidden="true">★</span>
             {{ row.isNext ? '现在玩' : STATUS_LABEL[row.status] }}
           </span>
         </button>
       </div>
+
       <p class="lock-hint" :class="{ show: Boolean(lockHint) }" aria-live="polite">
         {{ lockHint || '　' }}
       </p>
-      <p class="parent-line">{{ parentLine }}</p>
     </div>
 
-    <big-button class="start-btn" data-next-level-cta @click="go">{{ startLabel }}</big-button>
+    <big-button class="start-btn" data-next-level-cta @click="go">▶ {{ startLabel }}</big-button>
   </div>
 </template>
 
@@ -208,7 +200,7 @@ onBeforeUnmount(() => {
   display: flex;
   flex-direction: column;
   min-height: 0;
-  gap: 8px;
+  gap: 10px;
 }
 
 .progress-card {
@@ -219,51 +211,77 @@ onBeforeUnmount(() => {
 
 .progress-title {
   margin: 0;
-  font-size: 18px;
-  font-weight: 700;
+  font-size: 19px;
+  font-weight: 800;
 }
 
 .range-line {
-  margin: 2px 0 10px;
-  font-size: 15px;
-  font-weight: 650;
+  margin: 2px 0 12px;
+  font-size: 14px;
+  font-weight: 700;
   color: var(--muted);
 }
 
 .gates {
   display: grid;
-  gap: 6px;
+  gap: 8px;
 }
 
 .gate {
   display: grid;
-  grid-template-columns: 36px 1fr auto;
+  grid-template-columns: 44px 1fr auto;
   align-items: center;
-  min-height: 48px;
+  gap: 10px;
+  min-height: 58px;
   padding: 8px 12px;
-  border-radius: 16px;
-  background: #f3f7fb;
-  font-weight: 650;
+  border-radius: 20px;
+  background: linear-gradient(180deg, #ffffff 0%, #f9eed8 100%);
+  border: 2px solid #ffffff;
+  box-shadow: 0 4px 0 #d8c19a;
+  font-weight: 700;
   color: inherit;
   text-align: left;
-}
-
-.gate.done {
-  background: #e4f8ec;
-}
-
-.gate.locked {
-  background: #eef1f4;
-  color: #7b8a96;
-}
-
-.gate.next {
-  background: #fff3c4;
-  box-shadow: 0 4px 0 rgba(244, 180, 0, 0.22);
+  transition: transform 0.12s ease;
 }
 
 .gate:active {
   transform: translateY(2px);
+}
+
+.gate.done {
+  background: linear-gradient(180deg, #f0fdf4 0%, #d6f5e0 100%);
+  box-shadow: 0 4px 0 #92d3a8;
+}
+
+.gate.locked {
+  background: #eadbc3;
+  color: #846f58;
+  box-shadow: inset 0 2px 5px rgba(108, 74, 34, 0.14);
+}
+
+.gate.next {
+  background: linear-gradient(180deg, #fff9db 0%, #ffe596 100%);
+  box-shadow:
+    0 0 0 3px rgba(255, 168, 36, 0.34),
+    0 5px 0 #d99b26;
+}
+
+.gate-badge {
+  width: 40px;
+  height: 40px;
+  border-radius: 14px;
+  background: #f3e2c3;
+  display: grid;
+  place-items: center;
+  font-size: 22px;
+}
+
+.gate.done .gate-badge {
+  background: #c8f1d5;
+}
+
+.gate.next .gate-badge {
+  background: #ffe9a6;
 }
 
 .gate-copy {
@@ -274,64 +292,55 @@ onBeforeUnmount(() => {
 
 .gate-name {
   font-size: 16px;
-  font-weight: 750;
+  font-weight: 800;
 }
 
 .gate-copy small {
-  font-size: 15px;
+  font-size: 13px;
   font-weight: 650;
   color: var(--muted);
-}
-
-.gate.locked .gate-copy small {
-  color: #9aa8b3;
 }
 
 .gate-mark {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  font-size: 15px;
-  font-weight: 750;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.78);
+  font-size: 14px;
+  font-weight: 800;
   white-space: nowrap;
 }
 
+.gate.next .gate-mark {
+  background: #ff8c1a;
+  color: #ffffff;
+}
+
 .gate-star {
-  font-size: 20px;
-  filter: grayscale(0.4);
-  opacity: 0.55;
+  font-size: 16px;
+  color: #cbb28c;
 }
 
 .gate-star.on {
-  filter: none;
-  opacity: 1;
+  color: #f59e0b;
 }
 
-.gate-emoji {
-  font-size: 24px;
+.gate.next .gate-star {
+  color: #fff3b0;
 }
 
 .lock-hint {
-  margin: 10px 0 0;
-  min-height: 20px;
+  margin: 8px 0 0;
+  min-height: 18px;
   text-align: center;
-  font-size: 15px;
-  font-weight: 700;
+  font-size: 14px;
+  font-weight: 800;
   color: transparent;
 }
 
 .lock-hint.show {
-  color: #c07a2a;
-}
-
-.parent-line {
-  margin: 8px 0 0;
-  font-size: 14px;
-  color: #3d5164;
-}
-
-.start-btn {
-  flex-shrink: 0;
-  margin-top: 0;
+  color: #b45309;
 }
 </style>

@@ -131,23 +131,31 @@ function openPlay(path: string, levelId?: string) {
 
 .play-card {
   display: grid;
-  grid-template-columns: 48px 1fr auto;
+  grid-template-columns: 52px 1fr auto;
   align-items: center;
-  gap: 10px;
-  min-height: 72px;
-  padding: 10px 14px;
-  border-radius: 22px;
-  background: rgba(255, 255, 255, 0.86);
-  box-shadow: 0 6px 0 rgba(45, 58, 74, 0.1);
+  gap: 12px;
+  min-height: 76px;
+  padding: 10px 16px 10px 12px;
+  border-radius: 24px;
+  background: linear-gradient(180deg, #fffdf9 0%, #faecd0 100%);
+  border: 2px solid #ffffff;
+  box-shadow: 0 6px 0 #d5bc92;
   text-align: left;
+  transition: transform 0.12s ease;
 }
 
 .play-card:active {
-  transform: translateY(2px);
+  transform: translateY(3px);
 }
 
 .play-emoji {
-  font-size: 32px;
+  width: 48px;
+  height: 48px;
+  border-radius: 16px;
+  background: #f3e2c3;
+  display: grid;
+  place-items: center;
+  font-size: 28px;
 }
 
 .play-copy {
@@ -157,15 +165,23 @@ function openPlay(path: string, levelId?: string) {
 
 .play-copy b {
   font-size: 18px;
+  font-weight: 800;
 }
 
 .play-copy small {
   color: var(--muted);
-  font-size: 15px;
+  font-size: 14px;
+  font-weight: 700;
 }
 
 .go {
-  font-weight: 700;
-  color: #b45309;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #ffd875 0%, #ff9829 100%);
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 800;
+  text-shadow: 0 1px 0 rgba(154, 68, 4, 0.45);
+  box-shadow: 0 3px 0 #c65d07;
 }
 </style>

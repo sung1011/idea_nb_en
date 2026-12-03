@@ -20,6 +20,7 @@ type AtlasCard = {
 const router = useRouter()
 const { chapters, unlockedCount, total } = useWordAtlas()
 const busy = ref(false)
+const atlasIcon = `${import.meta.env.BASE_URL}ui/dock-atlas.webp`
 
 async function onTap(item: AtlasCard, event: MouseEvent) {
   if (busy.value) return
@@ -45,17 +46,17 @@ function onLeave() {
 <template>
   <section class="screen atlas">
     <header class="top-row">
-      <button class="ghost-btn" type="button" @click="onLeave">首页</button>
+      <button class="ghost-btn" type="button" @click="onLeave">← 首页</button>
       <star-bar />
     </header>
 
-    <div class="hero center">
-      <p class="eyebrow">Word Atlas</p>
-      <h1 class="title-lg">单词图鉴</h1>
-      <p class="sub">点开认识的词听听看 · 逛图鉴不加星星</p>
+    <div class="hero-bar">
+      <img :src="atlasIcon" alt="" class="hero-icon" />
+      <div>
+        <h1 class="title-lg">单词图鉴</h1>
+        <p class="sub">已收集 {{ unlockedCount }} / {{ total }} · 点单词听发音</p>
+      </div>
     </div>
-
-    <p class="progress-line center">已收集 {{ unlockedCount }} / {{ total }}</p>
 
     <chapter-jump :chapters="chapters" />
 
@@ -101,54 +102,69 @@ function onLeave() {
   flex-shrink: 0;
 }
 
-.eyebrow {
-  margin: 8px 0 0;
-  font-size: 15px;
-  color: var(--muted);
+.hero-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 4px 2px;
 }
 
-.progress-line {
-  margin: 4px 0 0;
-  font-weight: 700;
+.hero-icon {
+  width: 58px;
+  height: 58px;
+  object-fit: contain;
+  filter: drop-shadow(0 5px 8px rgba(62, 42, 30, 0.18));
 }
 
 .book {
   display: grid;
-  gap: 18px;
-  margin-top: 4px;
-  padding-bottom: 8px;
+  gap: 20px;
+  margin-top: 2px;
+  padding-bottom: 14px;
 }
 
 .chapter {
-  scroll-margin-top: 88px;
+  scroll-margin-top: 72px;
 }
 
 .grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 10px;
+  gap: 12px;
+}
+
+@media (min-width: 600px) {
+  .grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
 }
 
 .card-btn {
-  min-height: 118px;
+  min-height: 142px;
   min-width: 0;
-  padding: 10px 6px 12px;
-  border-radius: 24px;
-  background: #fff;
-  box-shadow: 0 8px 0 rgba(45, 58, 74, 0.12);
+  padding: 10px 8px 12px;
+  border-radius: 26px;
+  background: linear-gradient(180deg, #fffdf9 0%, #faecd0 100%);
+  border: 3px solid #ffffff;
+  box-shadow:
+    inset 0 3px 0 #ffffff,
+    0 7px 0 #d5bc92,
+    0 12px 18px rgba(62, 42, 30, 0.08);
   display: grid;
   justify-items: center;
   align-content: center;
   gap: 4px;
+  transition: transform 0.12s ease;
 }
 
 .card-btn:active {
-  transform: translateY(2px);
+  transform: translateY(3px);
 }
 
 .pic {
   width: 100%;
-  aspect-ratio: 16 / 9;
+  aspect-ratio: 4 / 3;
+  max-height: 112px;
   height: auto;
   font-size: 48px;
   line-height: 1;
@@ -166,38 +182,41 @@ function onLeave() {
 }
 
 .word {
-  font-size: 20px;
-  font-weight: 750;
+  font-size: 21px;
+  font-weight: 800;
   letter-spacing: 0.02em;
+  color: var(--ink);
 }
 
 .zh {
   max-width: 100%;
-  font-size: 15px;
+  font-size: 14px;
   line-height: 1.15;
-  font-weight: 650;
-  color: #8a7564;
+  font-weight: 700;
+  color: var(--muted);
   text-align: center;
 }
 
 .mystery {
   min-width: 28px;
-  min-height: 28px;
+  min-height: 26px;
+  padding: 0 8px;
   display: grid;
   place-items: center;
   border-radius: 999px;
-  background: #e8eef4;
-  color: var(--muted);
-  font-size: 18px;
+  background: #dfd1b8;
+  color: #7d6449;
+  font-size: 16px;
   font-weight: 800;
 }
 
 .locked {
-  background: #d7dee6;
-  box-shadow: 0 8px 0 rgba(45, 58, 74, 0.08);
+  background: #eadbc2;
+  border-color: rgba(255, 255, 255, 0.45);
+  box-shadow: inset 0 3px 6px rgba(112, 76, 36, 0.16);
 }
 
 .locked .pic {
-  filter: brightness(0) opacity(0.28);
+  filter: brightness(0.18) sepia(0.45) opacity(0.24);
 }
 </style>

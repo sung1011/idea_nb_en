@@ -91,6 +91,75 @@ export const ALBUM_STICKERS: StickerDef[] = [
 
 export const PLACEHOLDER_STICKER_IDS = PLACEHOLDER_STICKERS.map((item) => item.id)
 
+const STICKER_ASSET_MAP: Record<string, string> = {
+  rise1: 'stickers/rise1.webp',
+  rise2: 'stickers/rise2.webp',
+  rise3: 'stickers/rise3.webp',
+  rise4: 'stickers/rise4.webp',
+  rise5: 'stickers/rise5.webp',
+  rise6: 'stickers/rise6.webp',
+  rise7: 'stickers/rise7.webp',
+  rise8: 'stickers/rise8.webp',
+  rise9: 'stickers/rise9.webp',
+  rise10: 'stickers/rise10.webp',
+  rise11: 'stickers/rise11.webp',
+  rise12: 'stickers/rise12.webp',
+  atParty: 'stickers/rise1.webp',
+  pawPrint: 'stickers/rise2.webp',
+  littleStar: 'stickers/rise8.webp',
+  ear: 'meadow/bunny.webp',
+  paw: 'stickers/rise2.webp',
+  leaf: 'stickers/rise9.webp',
+  shell: 'word-cards/rock.webp',
+  sun: 'word-cards/sun.webp',
+  rise13: 'word-cards/hen.webp',
+  rise14: 'word-cards/dog.webp',
+  rise15: 'word-cards/hit.webp',
+  rise16: 'word-cards/gift.webp',
+  rise17: 'word-cards/star.webp',
+  rise18: 'word-cards/tent.webp',
+  rise19: 'word-cards/hut.webp',
+  rise20: 'word-cards/web.webp',
+  rise21: 'word-cards/dip.webp',
+  rise22: 'word-cards/cap.webp',
+  rise23: 'word-cards/jam.webp',
+  rise24: 'word-cards/glad.webp',
+  rise25: 'word-cards/yak.webp',
+  rise26: 'word-cards/ball.webp',
+  rise27: 'word-cards/doll.webp',
+  rise28: 'word-cards/net.webp',
+  rise29: 'word-cards/bell.webp',
+  rise30: 'word-cards/fin.webp',
+  rise31: 'word-cards/mat.webp',
+  rise32: 'word-cards/zip.webp',
+  rise33: 'word-cards/king.webp',
+  rise34: 'word-cards/elk.webp',
+  rise35: 'word-cards/duck.webp',
+  rise36: 'word-cards/bug.webp',
+  rise37: 'word-cards/ox.webp',
+  rise38: 'word-cards/chop.webp',
+  rise39: 'word-cards/cat.webp',
+  rise40: 'word-cards/clap.webp',
+  rise41: 'word-cards/nest.webp',
+  rise42: 'word-cards/bed.webp',
+  rise43: 'word-cards/map.webp',
+  rise44: 'word-cards/frog.webp',
+  rise45: 'word-cards/hop.webp',
+  rise46: 'word-cards/pan.webp',
+  rise47: 'word-cards/grin.webp',
+  rise48: 'word-cards/van.webp',
+}
+
+export function stickerImage(id: string): string | null {
+  const rel = STICKER_ASSET_MAP[id]
+  return rel ? `${import.meta.env.BASE_URL}${rel}` : null
+}
+
+export function stickerIsFullMedallion(id: string): boolean {
+  const rel = STICKER_ASSET_MAP[id]
+  return Boolean(rel && rel.startsWith('stickers/'))
+}
+
 export function stickerById(id: string): StickerDef | undefined {
   return ALBUM_STICKERS.find((item) => item.id === id)
 }

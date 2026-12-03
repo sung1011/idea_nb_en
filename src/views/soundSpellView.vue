@@ -12,7 +12,7 @@ import { pickPraise, playNudge, playPop, playSuccess, speak, stopSpeech } from '
 import { unlockWord } from '../composables/useWordAtlas'
 import { getLesson } from '../data/chapters'
 import { buildSpellTiles, nextEmptySlot, wordLetters, type SpellTile } from '../data/spellTiles'
-import { gateSpellHint, gateSpellPrompt, gateSpellSub } from '../data/todayTasks'
+import { gateSpellHint, gateSpellPrompt } from '../data/todayTasks'
 
 type BoardTile = SpellTile & { used: boolean }
 
@@ -24,7 +24,6 @@ type DragState = {
 }
 
 const {
-  isReplay,
   canPlay,
   gateTag,
   finishLevel,
@@ -37,7 +36,6 @@ const {
   replayCleared,
   continueAfterClear,
   goLobby,
-  themeHint,
   level,
   useLevelWords,
   takeRunWords,
@@ -45,7 +43,6 @@ const {
 
 const vDrag = dragDirective()
 const words = takeRunWords(3)
-const spellSub = computed(() => gateSpellSub(themeHint.value))
 const wordIndex = ref(0)
 const slots = ref<Array<string | null>>([])
 const tiles = ref<BoardTile[]>([])
@@ -311,22 +308,26 @@ onUnmounted(() => {
   <section class="screen spell">
     <gate-top-bar />
 
-    <div class="center">
-      <p class="gate-tag">{{ gateTag }}</p>
-      <p v-if="isReplay" class="replay-hint">再拼一遍也可以，星星已经给你啦</p>
+    <div class="center head">
+      <p class="gate-tag">{{ gateTag }} · {{ progressText }}</p>
       <h1 ref="titleEl" class="title-lg">{{ prompt }}</h1>
-      <p class="sub">{{ spellSub }}</p>
     </div>
 
-    <div ref="boardEl" class="card board" :class="{ pop: celebrating }">
-      <button class="pic-btn" type="button" :disabled="done" @click="hearWord">
-        <word-pic :word="target" :size="96" />
-        <b v-if="revealed" class="word-reveal">{{ target }}</b>
-      </button>
-      <button class="speaker" type="button" :disabled="done" aria-label="再听一次" @click="hearWord">
-        🔊
-      </button>
-      <div class="slots" aria-label="字母格子">
+    <div ref="boardEl" class="spell-stage" :class="{ pop: celebrating }">
+      <div class="pic-frame">
+        <button class="pic-btn" type="button" :disabled="done" @click="hearWord">
+          <word-pic :word="target" :size="152" />
+          <b v-if="revealed" class="word-reveal">{{ target }}</b>
+        </button>
+        <button class="speaker-pill" type="button" :disabled="done" aria-label="再听一次" @click="hearWord">
+          <svg viewBox="0 0 32 32" aria-hidden="true">
+            <path d="M5 12h5l7-6v20l-7-6H5z" fill="#FFF7E8" stroke="#4D2E9C" stroke-width="1.8" stroke-linejoin="round" />
+            <path d="M21 11c2 1.8 2 8.2 0 10M24.8 7.8c3.6 3.6 3.6 12.8 0 16.4" fill="none" stroke="#FFF7E8" stroke-width="2.6" stroke-linecap="round" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="slots-tray" aria-label="字母格子">
         <span
           v-for="(_, index) in letters"
           :key="`slot-${index}`"
@@ -340,10 +341,11 @@ onUnmounted(() => {
             hover: hoverSlot === index,
           }"
         >
-          {{ slots[index] ?? '' }}
+          <span v-if="slots[index]" class="slot-tile">{{ slots[index] }}</span>
         </span>
       </div>
-      <div class="tiles">
+
+      <div class="tiles-tray">
         <button
           v-for="tile in tiles"
           v-show="!tile.used"
@@ -364,16 +366,14 @@ onUnmounted(() => {
     </div>
 
     <p class="hint center">
-      {{
-        !canPlay
-          ? '先把前面的关卡通完哦。'
-          : `${progressText} · ${gateSpellHint()}`
-      }}
+      {{ !canPlay ? '先把前面的关卡通完哦。' : gateSpellHint() }}
     </p>
-    <big-button variant="listen" :disabled="done" @click="hearWord">再听一次</big-button>
+    <big-button compact variant="listen" :disabled="done" @click="hearWord">🔊 再听一次</big-button>
+
     <div ref="ghostEl" class="ghost" :class="{ show: Boolean(dragging) }">
       {{ dragTile?.ch }}
     </div>
+
     <level-clear-sheet
       :open="showClearSheet"
       :chapter-complete="chapterComplete"
@@ -389,148 +389,248 @@ onUnmounted(() => {
 
 <style scoped>
 .spell {
-  gap: 12px;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.head {
+  gap: 2px;
 }
 
 .gate-tag {
-  margin: 8px 0 0;
-  font-weight: 700;
-  color: #0f766e;
+  margin: 2px 0 0;
+  font-size: 14px;
+  font-weight: 800;
+  color: #6b4620;
 }
 
-.replay-hint {
-  margin: 4px 0 0;
-  font-size: 15px;
-  font-weight: 650;
-  color: #0f766e;
-}
-
-.board {
+.spell-stage {
   display: grid;
   justify-items: center;
   gap: 12px;
-  margin-top: 8px;
-  padding: 16px 12px 18px;
+}
+
+.pic-frame {
+  position: relative;
+  width: min(100%, 272px);
+  min-height: 196px;
+  padding: 14px;
+  border-radius: 34px;
+  background: linear-gradient(180deg, #fffdf8 0%, #faecd0 100%);
+  border: 6px solid #fffdf9;
+  box-shadow:
+    inset 0 4px 10px rgba(140, 98, 46, 0.14),
+    0 10px 0 #d5bc93,
+    0 16px 26px rgba(62, 42, 30, 0.14);
+  display: grid;
+  place-items: center;
 }
 
 .pic-btn {
   display: grid;
   justify-items: center;
-  gap: 6px;
-  padding: 4px;
+  gap: 4px;
+  padding: 0;
   background: transparent;
 }
 
 .word-reveal {
-  font-size: 32px;
-  letter-spacing: 0.04em;
+  font-size: 30px;
+  font-weight: 800;
+  color: var(--ink);
+  letter-spacing: 0.05em;
 }
 
-.speaker {
-  width: 72px;
-  height: 72px;
-  border-radius: 50%;
-  background: linear-gradient(180deg, #a78bfa 0%, var(--grape) 100%);
-  color: #fff;
-  box-shadow: 0 6px 0 #5b4d9a;
-  font-size: 32px;
+.speaker-pill {
+  position: absolute;
+  right: -12px;
+  bottom: -12px;
+  width: 68px;
+  height: 54px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #b89eff 0%, #8668f0 100%);
+  border: 3px solid #f2ecff;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.55),
+    0 6px 0 #5336ad,
+    0 10px 18px rgba(83, 54, 173, 0.28);
+  display: grid;
+  place-items: center;
+  transition: transform 0.12s ease;
 }
 
-.speaker:active:not(:disabled) {
-  transform: translateY(2px);
+.speaker-pill svg {
+  width: 30px;
+  height: 30px;
 }
 
-.slots {
+.speaker-pill:active:not(:disabled) {
+  transform: translateY(3px);
+}
+
+.slots-tray {
+  width: 100%;
+  padding: 14px 12px;
+  border-radius: 28px;
+  background: linear-gradient(180deg, #eccfa2 0%, #dfb882 100%);
+  border: 3px solid #f7e4c3;
+  box-shadow:
+    inset 0 3px 0 rgba(255, 255, 255, 0.55),
+    0 8px 0 #b88c52,
+    0 14px 22px rgba(62, 42, 30, 0.12);
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 10px;
+  gap: 12px;
 }
 
 .slot {
   display: grid;
   place-items: center;
-  width: 64px;
-  height: 72px;
-  border-radius: 18px;
-  background: #eef6f4;
-  border: 3px dashed #c5d8d2;
-  font-size: 32px;
-  font-weight: 800;
-  text-transform: lowercase;
-}
-
-.slot.on {
-  background: #fff6d0;
-  border: 3px solid #f4b400;
+  width: 76px;
+  height: 80px;
+  border-radius: 22px;
+  background: #c79e69;
+  box-shadow:
+    inset 0 5px 9px rgba(84, 50, 16, 0.34),
+    0 2px 0 rgba(255, 244, 224, 0.72);
+  transition: box-shadow 0.2s ease, background 0.2s ease;
 }
 
 .slot.next {
-  box-shadow: 0 0 0 6px rgba(139, 124, 246, 0.22);
-  border-color: #8b7cf6;
+  background: radial-gradient(circle at 50% 50%, #fff7dc 0%, #e7c68e 100%);
+  box-shadow:
+    inset 0 3px 6px rgba(128, 80, 20, 0.2),
+    0 0 0 5px rgba(255, 214, 92, 0.65),
+    0 0 18px rgba(255, 204, 56, 0.55);
 }
 
 .slot.hover {
-  box-shadow: inset 0 0 0 4px rgba(255, 159, 67, 0.55);
+  box-shadow:
+    inset 0 0 0 4px #ff9829,
+    0 0 18px rgba(255, 152, 41, 0.55);
 }
 
-.tiles {
+.slot.on {
+  background: #b98f58;
+}
+
+.slot-tile {
+  width: 68px;
+  height: 70px;
+  border-radius: 18px;
+  background: linear-gradient(180deg, #ff9d88 0%, #f47258 100%);
+  border: 2px solid rgba(255, 236, 230, 0.85);
+  color: #ffffff;
+  font-size: 38px;
+  font-weight: 800;
+  text-transform: lowercase;
+  text-shadow: 0 2px 0 rgba(140, 38, 18, 0.45);
+  box-shadow:
+    inset 0 3px 0 rgba(255, 255, 255, 0.5),
+    0 5px 0 #bd462e;
+  display: grid;
+  place-items: center;
+}
+
+.slot:nth-child(2n) .slot-tile {
+  background: linear-gradient(180deg, #98e6c1 0%, #56c592 100%);
+  text-shadow: 0 2px 0 rgba(22, 102, 66, 0.45);
+  box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.55), 0 5px 0 #349468;
+}
+
+.slot:nth-child(3n) .slot-tile {
+  background: linear-gradient(180deg, #ffe37e 0%, #f5b82e 100%);
+  color: #563505;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.6);
+  box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.65), 0 5px 0 #c4880c;
+}
+
+.tiles-tray {
+  width: 100%;
+  min-height: 92px;
+  padding: 12px;
+  border-radius: 26px;
+  background: linear-gradient(180deg, #dcc096 0%, #cca978 100%);
+  border: 3px solid #f0dec0;
+  box-shadow:
+    inset 0 4px 8px rgba(96, 62, 24, 0.22),
+    0 7px 0 #a67d48;
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   justify-content: center;
-  gap: 10px;
+  gap: 12px;
 }
 
 .tile {
-  min-width: 64px;
-  min-height: 64px;
-  padding: 0 14px;
-  border-radius: 18px;
-  background: #fff3c4;
-  box-shadow: 0 5px 0 rgba(244, 180, 0, 0.28);
-  font-size: 28px;
+  min-width: 68px;
+  min-height: 68px;
+  padding: 0 16px;
+  border-radius: 20px;
+  background: linear-gradient(180deg, #a8edd0 0%, #6dd1a4 100%);
+  border: 2px solid rgba(255, 255, 255, 0.82);
+  color: #194d35;
+  box-shadow:
+    inset 0 3px 0 rgba(255, 255, 255, 0.6),
+    0 6px 0 #429e75,
+    0 8px 14px rgba(46, 32, 16, 0.16);
+  font-size: 34px;
   font-weight: 800;
   text-transform: lowercase;
   touch-action: none;
   user-select: none;
+  transition: transform 0.1s ease;
 }
 
 .tile:nth-child(2n) {
-  background: #ffe0c2;
-  box-shadow: 0 5px 0 rgba(255, 143, 67, 0.28);
+  background: linear-gradient(180deg, #fff1a8 0%, #f6cf5b 100%);
+  color: #593b08;
+  box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.65), 0 6px 0 #c69820, 0 8px 14px rgba(46, 32, 16, 0.16);
 }
 
 .tile:nth-child(3n) {
-  background: #d9f3ff;
-  box-shadow: 0 5px 0 rgba(61, 184, 199, 0.28);
+  background: linear-gradient(180deg, #a6dff8 0%, #68bce6 100%);
+  color: #124563;
+  box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.6), 0 6px 0 #3b8cb8, 0 8px 14px rgba(46, 32, 16, 0.16);
+}
+
+.tile:nth-child(4n) {
+  background: linear-gradient(180deg, #d7beff 0%, #af8bf2 100%);
+  color: #3c1f74;
+  box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.6), 0 6px 0 #7b56c2, 0 8px 14px rgba(46, 32, 16, 0.16);
 }
 
 .tile:active:not(:disabled) {
-  transform: translateY(2px);
+  transform: translateY(3px);
 }
 
 .tile.dragging {
-  opacity: 0.35;
+  opacity: 0.28;
 }
 
 .ghost {
   position: fixed;
   left: 0;
   top: 0;
-  z-index: 20;
-  min-width: 64px;
-  min-height: 64px;
-  margin: -32px 0 0 -32px;
+  z-index: 25;
+  min-width: 74px;
+  min-height: 74px;
+  margin: -37px 0 0 -37px;
   display: grid;
   place-items: center;
-  border-radius: 18px;
-  background: #fff3c4;
-  font-size: 28px;
+  border-radius: 22px;
+  background: linear-gradient(180deg, #ffe999 0%, #ffbe3b 100%);
+  border: 3px solid #ffffff;
+  color: #4f2e04;
+  font-size: 36px;
   font-weight: 800;
   pointer-events: none;
   opacity: 0;
   visibility: hidden;
-  box-shadow: 0 8px 0 rgba(244, 180, 0, 0.28);
+  box-shadow:
+    0 8px 0 #c9850c,
+    0 0 24px rgba(255, 214, 74, 0.85);
   text-transform: lowercase;
 }
 
@@ -541,9 +641,5 @@ onUnmounted(() => {
 
 .hint {
   margin: 0;
-}
-
-.pop {
-  box-shadow: 0 10px 0 rgba(244, 180, 0, 0.18);
 }
 </style>
