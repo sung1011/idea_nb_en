@@ -5,6 +5,9 @@ export type SpellTile = {
   ch: string
 }
 
+/** English phonics digraphs & double-consonant endings in the RISE P1 syllabus. */
+export const PHONICS_DIGRAPHS = ['qu', 'ch', 'sh', 'th', 'ck', 'ng', 'nk', 'll', 'ss', 'zz'] as const
+
 const FALLBACK_LETTERS = ['b', 'p', 's', 'm', 'h', 'n', 'r', 'd', 'g', 'f']
 
 function shuffledCopy<T>(list: T[]): T[] {
@@ -16,12 +19,31 @@ function shuffledCopy<T>(list: T[]): T[] {
   return next
 }
 
+/**
+ * Tokenize a word into phonics graphemes (e.g. 'chop' -> ['ch','o','p'],
+ * 'duck' -> ['d','u','ck'], 'quack' -> ['qu','a','ck'], 'cat' -> ['c','a','t']).
+ */
 export function wordLetters(word: string): string[] {
-  return word
-    .trim()
-    .toLowerCase()
-    .split('')
-    .filter((ch) => /[a-z]/.test(ch))
+  const clean = word.trim().toLowerCase().replace(/[^a-z]/g, '')
+  const out: string[] = []
+  let i = 0
+  while (i < clean.length) {
+    const pair = clean.slice(i, i + 2)
+    if (pair.length === 2 && (PHONICS_DIGRAPHS as readonly string[]).includes(pair)) {
+      // Only treat ll/ss/zz as a single double-consonant unit at the end of a short word
+      if ((pair === 'll' || pair === 'ss' || pair === 'zz') && i + 2 < clean.length) {
+        out.push(clean[i])
+        i += 1
+        continue
+      }
+      out.push(pair)
+      i += 2
+      continue
+    }
+    out.push(clean[i])
+    i += 1
+  }
+  return out
 }
 
 function uniqueWords(pool: string[]): string[] {
@@ -60,7 +82,7 @@ export function similarCvcWords(target: string, pool: string[]): string[] {
 }
 
 /**
- * 1–2 extra letters. Prefer onsets of similar words in the pool.
+ * 1–2 extra graphemes. Prefer onsets/graphemes of similar words in the pool.
  * Outside a lesson, fall back to the family distractor list.
  */
 export function pickDistractorLetters(
@@ -70,20 +92,23 @@ export function pickDistractorLetters(
   strict = false,
 ): string[] {
   const want = Math.min(2, Math.max(1, count))
-  const letters = wordLetters(target)
-  const blocked = new Set(letters)
+  const graphemes = wordLetters(target)
+  const blocked = new Set(graphemes)
   const picked: string[] = []
   const take = (raw: string | undefined) => {
     if (!raw) return
-    const ch = raw.toLowerCase()
-    if (!/[a-z]/.test(ch) || blocked.has(ch) || picked.includes(ch)) return
-    picked.push(ch)
+    const g = raw.toLowerCase()
+    if (!/^[a-z]{1,2}$/.test(g) || blocked.has(g) || picked.includes(g)) return
+    picked.push(g)
   }
 
   const similar = similarCvcWords(target, pool)
-  for (const word of similar) take(word[0])
   for (const word of similar) {
-    for (const ch of wordLetters(word)) take(ch)
+    const parts = wordLetters(word)
+    take(parts[0])
+  }
+  for (const word of similar) {
+    for (const g of wordLetters(word)) take(g)
   }
   if (!strict) {
     for (const ch of shuffledCopy(getCurrentFamily().distractors)) take(ch)

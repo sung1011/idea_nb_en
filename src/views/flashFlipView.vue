@@ -5,7 +5,16 @@ import gateTopBar from '../components/gateTopBar.vue'
 import levelClearSheet from '../components/levelClearSheet.vue'
 import { flyStarFrom, tweenCelebrate, tweenFlipReveal, tweenShake, waitAfterStar } from '../composables/useMotion'
 import { useChapterLevel } from '../composables/useChapterLevel'
-import { pickPraise, playNudge, playPop, playSuccess, speak, stopSpeech } from '../composables/useSpeech'
+import { noteWordHit, noteWordMiss } from '../composables/useParentTools'
+import {
+  pickPraise,
+  playNudge,
+  playPop,
+  playSuccess,
+  speak,
+  stopSpeech,
+  warmLessonSpeech,
+} from '../composables/useSpeech'
 import { unlockWord } from '../composables/useWordAtlas'
 import wordPic from '../components/wordPic.vue'
 import { wordZh } from '../data/phonicsFamily'
@@ -192,8 +201,9 @@ async function onTap(word: string, event: Event) {
   if (word === trialWord.value) {
     locked.value = true
     celebrating.value = true
-    playPop()
+    playPop(trialIndex.value)
     unlockWord(word)
+    noteWordHit(word)
     prompt.value = pickPraise('step')
     void flyStarFrom(target)
     await speak(prompt.value)
@@ -207,6 +217,7 @@ async function onTap(word: string, event: Event) {
     await ask()
     return
   }
+  noteWordMiss(trialWord.value)
   shaking.value = word
   playNudge()
   await tweenShake(target)
@@ -215,6 +226,7 @@ async function onTap(word: string, event: Event) {
 }
 
 onMounted(() => {
+  warmLessonSpeech([...words, ...words.map((w) => `Find the ${w}!`)])
   void beginStudy()
 })
 

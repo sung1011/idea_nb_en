@@ -1,4 +1,5 @@
 import { Howl } from 'howler'
+import { ref } from 'vue'
 
 type WaveKind = 'sine' | 'triangle'
 
@@ -7,6 +8,20 @@ type ToneNote = {
   startMs: number
   durMs: number
   kind?: WaveKind
+  gain?: number
+}
+
+const SFX_MUTE_KEY = 'starWords.sfxMuted'
+export const sfxMuted = ref(typeof localStorage !== 'undefined' && localStorage.getItem(SFX_MUTE_KEY) === '1')
+
+export function setSfxMuted(muted: boolean) {
+  sfxMuted.value = muted
+  try {
+    if (muted) localStorage.setItem(SFX_MUTE_KEY, '1')
+    else localStorage.removeItem(SFX_MUTE_KEY)
+  } catch {
+    /* ignore storage quota */
+  }
 }
 
 function sampleWave(kind: WaveKind, freq: number, t: number): number {
@@ -18,10 +33,10 @@ function sampleWave(kind: WaveKind, freq: number, t: number): number {
 }
 
 function envelope(i: number, len: number): number {
-  const attack = Math.min(32, Math.floor(len / 6))
-  const release = Math.min(64, Math.floor(len / 3))
-  if (i < attack) return i / attack
-  if (i > len - release) return Math.max(0, (len - i) / release)
+  const attack = Math.min(24, Math.floor(len / 8))
+  const release = Math.min(96, Math.floor(len / 2))
+  if (i < attack) return i / Math.max(1, attack)
+  if (i > len - release) return Math.max(0, (len - i) / Math.max(1, release))
   return 1
 }
 
@@ -34,9 +49,13 @@ function wavUrl(notes: ToneNote[], totalMs: number): string {
     const start = Math.floor((note.startMs / 1000) * sampleRate)
     const len = Math.floor((note.durMs / 1000) * sampleRate)
     const kind = note.kind ?? 'sine'
+    const gain = note.gain ?? 0.4
     for (let i = 0; i < len && start + i < count; i += 1) {
       const t = i / sampleRate
-      const sample = sampleWave(kind, note.freq, t) * envelope(i, len) * 0.42
+      // Add gentle 2nd harmonic for warm wooden marimba timbre
+      const fund = sampleWave(kind, note.freq, t)
+      const overtone = Math.sin(2 * Math.PI * note.freq * 2 * t) * 0.18
+      const sample = (fund + overtone) * envelope(i, len) * gain
       const mixed = pcm[start + i] + Math.round(sample * 32767)
       pcm[start + i] = Math.max(-32767, Math.min(32767, mixed))
     }
@@ -73,33 +92,47 @@ function makeHowl(notes: ToneNote[], totalMs: number, volume: number): Howl {
   })
 }
 
-const tapHowl = makeHowl([{ freq: 620, startMs: 0, durMs: 90, kind: 'triangle' }], 110, 0.32)
-const nudgeHowl = makeHowl([{ freq: 280, startMs: 0, durMs: 140 }], 160, 0.26)
-const successHowl = makeHowl(
+// Warm wooden marimba tap
+const tapHowl = makeHowl(
   [
-    { freq: 523, startMs: 0, durMs: 140 },
-    { freq: 659, startMs: 90, durMs: 140 },
-    { freq: 784, startMs: 180, durMs: 200 },
+    { freq: 520, startMs: 0, durMs: 65, kind: 'triangle', gain: 0.36 },
+    { freq: 780, startMs: 18, durMs: 55, kind: 'sine', gain: 0.2 },
   ],
-  420,
-  0.3,
+  95,
+  0.32,
 )
 
-export function playTap() {
-  tapHowl.play()
-}
+// Bright playful bubble pop (distinct from tap!)
+const popHowl = makeHowl(
+  [
+    { freq: 480, startMs: 0, durMs: 55, kind: 'sine', gain: 0.34 },
+    { freq: 740, startMs: 32, durMs: 75, kind: 'sine', gain: 0.38 },
+  ],
+  125,
+  0.34,
+)
 
-export function playPop() {
-  playTap()
-}
+// Soft gentle wooden nudge (non-punitive)
+const nudgeHowl = makeHowl(
+  [
+    { freq: 310, startMs: 0, durMs: 95, kind: 'triangle', gain: 0.28 },
+    { freq: 260, startMs: 70, durMs: 100, kind: 'sine', gain: 0.24 },
+  ],
+  185,
+  0.26,
+)
 
-export function playNudge() {
-  nudgeHowl.play()
-}
-
-export function playSuccess() {
-  successHowl.play()
-}
+// Sparkling 4-note marimba fanfare
+const successHowl = makeHowl(
+  [
+    { freq: 523.25, startMs: 0, durMs: 130, gain: 0.34 },
+    { freq: 659.25, startMs: 85, durMs: 130, gain: 0.34 },
+    { freq: 783.99, startMs: 170, durMs: 140, gain: 0.36 },
+    { freq: 1046.5, startMs: 255, durMs: 240, gain: 0.38 },
+  ],
+  520,
+  0.32,
+)
 
 const burpHowl = makeHowl(
   [
@@ -111,6 +144,27 @@ const burpHowl = makeHowl(
   0.34,
 )
 
+export function playTap() {
+  if (!sfxMuted.value) tapHowl.play()
+}
+
+export function playPop(comboStep = 0) {
+  if (sfxMuted.value) return
+  const id = popHowl.play()
+  if (comboStep > 0) {
+    const rate = Math.min(1.45, 1 + comboStep * 0.08)
+    popHowl.rate(rate, id)
+  }
+}
+
+export function playNudge() {
+  if (!sfxMuted.value) nudgeHowl.play()
+}
+
+export function playSuccess() {
+  if (!sfxMuted.value) successHowl.play()
+}
+
 export function playBurp() {
-  burpHowl.play()
+  if (!sfxMuted.value) burpHowl.play()
 }

@@ -7,12 +7,22 @@ import wordPic from '../components/wordPic.vue'
 import { useChapterLevel } from '../composables/useChapterLevel'
 import { tweenCelebrate, tweenPulse, waitAfterStar } from '../composables/useMotion'
 import { useSpeakPageLock } from '../composables/useSpeakPageLock'
-import { pickPraise, playPop, playSuccess, speak, speakZh, stopSpeech } from '../composables/useSpeech'
+import {
+  pickPraise,
+  playPop,
+  playSuccess,
+  speak,
+  speakPhoneme,
+  speakZh,
+  stopSpeech,
+  warmLessonSpeech,
+} from '../composables/useSpeech'
 import { unlockWord } from '../composables/useWordAtlas'
 import { CHAPTER_LOBBY_EMOJI, chapterKidTitle, lessonKidTitle } from '../data/chapters'
 import { levelWordList } from '../data/gateWords'
 import { preloadWordCards } from '../data/phonicsFamily'
 import { sentenceForWord } from '../data/shortSentences'
+import { wordLetters } from '../data/spellTiles'
 import { bookCoverLine } from '../data/spokenLines'
 import { stickerImage } from '../data/stickers'
 import {
@@ -98,7 +108,8 @@ const isCover = computed(() => current.value.kind === 'cover')
 const isLast = computed(() => Boolean(story.value) && page.value >= pages.value.length - 1)
 const storyCount = computed(() => Math.max(1, pages.value.length - 1))
 const storyIndex = computed(() => Math.max(0, page.value - 1))
-const pageLetters = computed(() => story.value?.word.split('') ?? [])
+const pageLetters = computed(() => (story.value?.word ? wordLetters(story.value.word) : []))
+const activeGrapheme = ref(-1)
 const markE = computed(() => level.value?.chapterId === 'ch11')
 function isLetterE(ch: string): boolean {
   return ch.toLowerCase() === 'e'
@@ -153,6 +164,7 @@ function splitSentence(line: string, word: string): Array<{ text: string; focus:
 function cancelEnter() {
   enterToken += 1
   blending.value = false
+  activeGrapheme.value = -1
 }
 
 function markPageHeard(word: string) {
@@ -171,6 +183,14 @@ async function hearWord(word: string) {
   playPop()
   unlockWord(word)
   await speak(word)
+}
+
+async function hearGrapheme(letter: string, index: number) {
+  if (locked.value || !letter) return
+  activeGrapheme.value = index
+  playPop()
+  await speakPhoneme(letter)
+  if (activeGrapheme.value === index) activeGrapheme.value = -1
 }
 
 async function hearSentence(opts?: { skipBlend?: boolean }) {
@@ -262,6 +282,10 @@ const swipe = swipeNav(undefined, () => {
 
 onMounted(() => {
   preloadWordCards([focus.value, ...words])
+  const lines = pages.value
+    .filter((item): item is StoryPage => item.kind === 'page')
+    .map((item) => item.line)
+  warmLessonSpeech([focus.value, ...words, ...lines])
 })
 
 onUnmounted(() => {
@@ -319,23 +343,34 @@ onUnmounted(() => {
         <button class="pic-btn" type="button" :disabled="locked" @click="hearWord(story.word)">
           <word-pic :word="story.word" :size="136" />
         </button>
-        <button
-          ref="cvcEl"
-          class="cvc"
-          type="button"
-          :disabled="locked"
-          :aria-label="story.word"
-          @click="hearWord(story.word)"
-        >
-          <span
+        <div ref="cvcEl" class="cvc" role="group" :aria-label="story.word">
+          <button
             v-for="(letter, index) in pageLetters"
             :key="`${story.word}-${index}`"
+            type="button"
             class="cvc-letter"
-            :class="{ 'e-mark': markE && isLetterE(letter) }"
+            :class="{
+              'e-mark': markE && isLetterE(letter),
+              digraph: letter.length > 1,
+              lit: activeGrapheme === index,
+            }"
+            :disabled="locked"
+            :aria-label="`发音 ${letter}`"
+            @click.stop="hearGrapheme(letter, index)"
           >
             {{ letter }}
-          </span>
-        </button>
+          </button>
+          <button
+            type="button"
+            class="cvc-word-hear"
+            :disabled="locked"
+            :aria-label="`读单词 ${story.word}`"
+            title="读单词"
+            @click.stop="hearWord(story.word)"
+          >
+            🔊
+          </button>
+        </div>
         <div class="line-row" :class="{ on: sentenceShown }">
           <p class="sentence" @click="sentenceShown && hearSentence({ skipBlend: true })">
             <template v-for="(bit, index) in sentenceBits" :key="`${bit.text}-${index}`">
@@ -558,6 +593,7 @@ onUnmounted(() => {
 .cvc {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   justify-content: center;
   gap: 8px;
   padding: 4px;
@@ -569,14 +605,51 @@ onUnmounted(() => {
   place-items: center;
   min-width: 48px;
   min-height: 56px;
-  padding: 0 8px;
+  padding: 0 10px;
   border-radius: 16px;
   background: #fff6d0;
-  box-shadow: 0 4px 0 rgba(244, 180, 0, 0.2);
+  border: 2px solid #ffffff;
+  box-shadow: 0 4px 0 rgba(217, 152, 18, 0.35);
+  color: #3e2a1e;
   font-size: 30px;
   font-weight: 800;
   letter-spacing: 0.02em;
   text-transform: lowercase;
+  transition: transform 0.12s ease, background 0.15s ease;
+}
+
+.cvc-letter.digraph {
+  min-width: 64px;
+  background: linear-gradient(180deg, #e0f2fe 0%, #bae6fd 100%);
+  box-shadow: 0 4px 0 #38bdf8;
+  color: #0c4a6e;
+}
+
+.cvc-letter.lit {
+  transform: translateY(-2px) scale(1.08);
+  background: #fde047;
+  box-shadow: 0 4px 0 #ca8a04;
+}
+
+.cvc-letter:active:not(:disabled) {
+  transform: translateY(2px);
+}
+
+.cvc-word-hear {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-left: 2px;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #fef08a 0%, #facc15 100%);
+  border: 2px solid #ffffff;
+  box-shadow: 0 3px 0 #ca8a04;
+  font-size: 20px;
+}
+
+.cvc-word-hear:active:not(:disabled) {
+  transform: translateY(2px);
 }
 
 .cvc-letter.e-mark,

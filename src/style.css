@@ -1,3 +1,11 @@
+@font-face {
+  font-family: 'Fredoka';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('/fonts/fredoka-latin.woff2') format('woff2');
+}
+
 :root {
   --sky-top: #67c3e8;
   --sky-mid: #aee5f8;
@@ -287,4 +295,34 @@ button:disabled {
 
 .floaty {
   animation: floaty 2.8s ease-in-out infinite;
+}
+
+.page-fade-enter-active,
+.page-fade-leave-active {
+  transition: opacity 0.16s ease, transform 0.16s ease;
+}
+
+.page-fade-enter-from {
+  opacity: 0;
+  transform: translateY(6px) scale(0.99);
+}
+
+.page-fade-leave-to {
+  opacity: 0;
+}
+
+@media (min-width: 820px) and (orientation: landscape) {
+  .app-shell {
+    max-width: 920px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

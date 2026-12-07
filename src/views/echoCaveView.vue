@@ -11,7 +11,18 @@ import {
 } from '../composables/useRecognition'
 import { useChapterLevel } from '../composables/useChapterLevel'
 import { tweenCelebrate, tweenShake, waitAfterStar } from '../composables/useMotion'
-import { pickPraise, playNudge, playPop, playSuccess, speak, stopSpeech } from '../composables/useSpeech'
+import { noteWordHit } from '../composables/useParentTools'
+import {
+  pickPraise,
+  playNudge,
+  playPop,
+  playSuccess,
+  playTap,
+  speak,
+  stopSpeech,
+  warmLessonSpeech,
+} from '../composables/useSpeech'
+import { useVoiceEnergy } from '../composables/useVoiceEnergy'
 import { unlockWord } from '../composables/useWordAtlas'
 import wordPic from '../components/wordPic.vue'
 import { sentenceForWord } from '../data/shortSentences'
@@ -41,18 +52,37 @@ const wordIndex = ref(0)
 const listening = ref(false)
 const celebrating = ref(false)
 const locked = ref(false)
-const status = ref('Listen, then say it.')
+const status = ref('听句子，大声跟读')
 const micOk = ref(canUseRecognition())
 const cardEl = ref<HTMLElement | null>(null)
+
+const {
+  bars,
+  charge,
+  micActive,
+  micSupported,
+  lastClipUrl,
+  playingClip,
+  startMeter,
+  stopMeter,
+  playMyVoice,
+  dispose: disposeVoice,
+} = useVoiceEnergy({
+  onCharged: () => {
+    if (!locked.value) void passWord()
+  },
+})
 
 const word = computed(() => words[wordIndex.value] ?? words[0])
 const sentence = computed(() => sentenceForWord(word.value))
 const progressText = computed(() => `${wordIndex.value + 1} / ${words.length}`)
+const isListening = computed(() => listening.value || micActive.value)
 
 let recognizer: ReturnType<typeof createRecognizer> = null
 
 function stopMic() {
   listening.value = false
+  stopMeter(false)
   try {
     recognizer?.stop()
   } catch {
@@ -79,6 +109,7 @@ async function passWord() {
   status.value = pickPraise('step')
   playPop()
   unlockWord(word.value)
+  noteWordHit(word.value)
   void tweenCelebrate(cardEl.value)
   await speak(status.value)
   await new Promise((resolve) => window.setTimeout(resolve, 450))
@@ -98,6 +129,7 @@ function onHeard(transcript: string) {
     void passWord()
     return
   }
+  if (micActive.value) return
   status.value = pickPraise('soft')
   listening.value = false
   playNudge()
@@ -105,15 +137,26 @@ function onHeard(transcript: string) {
   void speak(status.value)
 }
 
-function startListen() {
-  if (!recognizer || !micOk.value || locked.value) return
-  try {
-    recognizer.start()
-    listening.value = true
-    status.value = 'I am listening...'
-  } catch {
-    listening.value = false
-    status.value = '点「我说好了」也可以'
+async function startListen() {
+  if (locked.value) return
+  let startedAny = false
+  if (micSupported.value) {
+    const ok = await startMeter()
+    if (ok) startedAny = true
+  }
+  if (recognizer && micOk.value && !locked.value) {
+    try {
+      recognizer.start()
+      listening.value = true
+      startedAny = true
+    } catch {
+      listening.value = false
+    }
+  }
+  if (startedAny) {
+    status.value = '对着麦克风大声读出来！'
+  } else {
+    status.value = '大声读出来，再点「我说好了」'
   }
 }
 
@@ -122,14 +165,24 @@ async function playCurrent() {
   status.value = '听句子，说一说'
   await speak(word.value)
   await speak(sentence.value)
-  if (micOk.value) {
-    window.setTimeout(() => startListen(), 250)
+  if (micOk.value || micSupported.value) {
+    window.setTimeout(() => {
+      void startListen()
+    }, 220)
   } else {
-    status.value = '说句子，或点「我说好了」'
+    status.value = '说句子，再点「我说好了」'
   }
 }
 
+async function replayChildVoice() {
+  if (!lastClipUrl.value || playingClip.value) return
+  playTap()
+  stopSpeech()
+  await playMyVoice()
+}
+
 onMounted(() => {
+  warmLessonSpeech([...words, ...words.map((w) => sentenceForWord(w))])
   recognizer = createRecognizer({
     onResult: onHeard,
     onEnd: () => {
@@ -139,7 +192,7 @@ onMounted(() => {
       if (!recognitionUnavailable(error)) return
       micOk.value = false
       listening.value = false
-      status.value = '点「我说好了」也可以'
+      if (!micActive.value) status.value = '点「我说好了」也可以'
     },
   })
   void playCurrent()
@@ -147,6 +200,7 @@ onMounted(() => {
 
 onUnmounted(() => {
   stopMic()
+  disposeVoice()
   stopSpeech()
 })
 </script>
@@ -162,19 +216,46 @@ onUnmounted(() => {
       <p class="sub">{{ status }}</p>
     </div>
 
-    <div ref="cardEl" class="echo card center" :class="{ popin: celebrating, listening }">
+    <div ref="cardEl" class="echo card center" :class="{ popin: celebrating, listening: isListening }">
       <div class="art">
-        <word-pic :word="word" :size="140" />
+        <word-pic :word="word" :size="136" />
       </div>
       <p class="word">{{ word }}</p>
       <p class="sentence">{{ sentence }}</p>
+
+      <div v-if="micSupported || micOk" class="voice-meter-wrap" aria-label="声音能量条">
+        <div class="voice-bars" aria-hidden="true">
+          <span
+            v-for="(h, idx) in bars"
+            :key="idx"
+            class="v-bar"
+            :class="{ live: isListening }"
+            :style="{ height: `${Math.min(44, Math.max(10, Math.round(h * 0.56)))}px` }"
+          />
+        </div>
+        <div class="charge-track" role="progressbar" :aria-valuenow="Math.round(charge)" aria-valuemin="0" aria-valuemax="100">
+          <span class="charge-fill" :style="{ width: `${Math.round(charge)}%` }" />
+        </div>
+      </div>
+
+      <button
+        v-if="lastClipUrl"
+        type="button"
+        class="my-voice-pill"
+        :disabled="playingClip"
+        @click="replayChildVoice"
+      >
+        <span aria-hidden="true">{{ playingClip ? '🔊' : '🎧' }}</span>
+        <span>{{ playingClip ? '正在播放你的声音…' : '听听我的声音' }}</span>
+      </button>
+
       <div class="rings" aria-hidden="true">
         <span /><span /><span />
       </div>
     </div>
 
     <p class="center hint">
-      {{ progressText }} · {{ micOk ? '可以说，也可以点按钮' : '这台设备没有麦克风识别，点按钮就好' }}
+      {{ progressText }} · {{ micSupported || micOk ? '大声读蓄满能量星，或直接点按钮' : '大声跟读后点「我说好了」过关' }}
     </p>
     <big-button variant="listen" :disabled="locked" @click="playCurrent">再听一次</big-button>
     <big-button :disabled="locked" @click="passWord">我说好了</big-button>
@@ -193,11 +274,11 @@ onUnmounted(() => {
 
 <style scoped>
 .cave {
-  gap: 12px;
+  gap: 10px;
 }
 
 .gate-tag {
-  margin: 8px 0 0;
+  margin: 6px 0 0;
   font-weight: 700;
   color: #f5d0fe;
 }
@@ -212,9 +293,9 @@ onUnmounted(() => {
 .echo {
   position: relative;
   overflow: hidden;
-  min-height: 252px;
+  min-height: 264px;
   justify-content: center;
-  gap: 4px;
+  gap: 5px;
 }
 
 .echo.listening {
@@ -225,9 +306,9 @@ onUnmounted(() => {
 }
 
 .art {
-  width: 156px;
-  height: 156px;
-  padding: 10px;
+  width: 148px;
+  height: 148px;
+  padding: 8px;
   border-radius: 30px;
   background: radial-gradient(circle at 50% 42%, #fffdf8 0%, #f5e6cc 100%);
   border: 3px solid rgba(255, 255, 255, 0.9);
@@ -239,18 +320,86 @@ onUnmounted(() => {
 }
 
 .word {
-  margin: 8px 0 0;
-  font-size: 40px;
+  margin: 4px 0 0;
+  font-size: 38px;
   font-weight: 800;
   text-shadow: 0 2px 6px rgba(12, 6, 30, 0.45);
 }
 
 .sentence {
-  margin: 2px 0 0;
+  margin: 0;
   font-size: 20px;
   font-weight: 700;
   line-height: 1.35;
   color: #f3ecff;
+}
+
+.voice-meter-wrap {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  width: min(210px, 82%);
+  margin-top: 4px;
+  z-index: 2;
+}
+
+.voice-bars {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 7px;
+  height: 44px;
+}
+
+.v-bar {
+  width: 11px;
+  border-radius: 999px;
+  background: rgba(233, 213, 255, 0.38);
+  transition: height 0.08s ease, background 0.15s ease;
+}
+
+.v-bar.live {
+  background: linear-gradient(180deg, #fde047 0%, #fb923c 100%);
+  box-shadow: 0 0 10px rgba(253, 224, 71, 0.55);
+}
+
+.charge-track {
+  width: 100%;
+  height: 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.2);
+  border: 1.5px solid rgba(255, 255, 255, 0.35);
+  overflow: hidden;
+}
+
+.charge-fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #a78bfa 0%, #fde047 100%);
+  transition: width 0.1s ease;
+}
+
+.my-voice-pill {
+  position: relative;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+  min-height: 38px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #fef08a 0%, #facc15 100%);
+  border: 2px solid #ffffff;
+  box-shadow: 0 4px 0 #ca8a04;
+  color: #422006;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.my-voice-pill:active:not(:disabled) {
+  transform: translateY(2px);
 }
 
 .rings {

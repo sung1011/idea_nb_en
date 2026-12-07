@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
+import animalAvatar from '../components/animalAvatar.vue'
 import settingsButton from '../components/settingsButton.vue'
 import starBar from '../components/starBar.vue'
 import todayGoalBar from '../components/todayGoalBar.vue'
 import { tweenCelebrate, tweenPulse } from '../composables/useMotion'
 import { dateKey, persistState, useProgress } from '../composables/useProgress'
 import { playTap } from '../composables/useSfx'
-import { animalByChapter, meadowIsOpen, meadowSrc } from '../meadow/meadowConfig'
+import { animalByChapter, meadowIsOpen } from '../meadow/meadowConfig'
 
 const router = useRouter()
 const { lesson } = useProgress()
@@ -21,12 +22,12 @@ const dockAlbum = `${base}ui/dock-album.webp`
 const dockAtlas = `${base}ui/dock-atlas.webp`
 const dockSentences = `${base}ui/dock-sentences.webp`
 
-const companionSrc = computed(() => {
+const companionId = computed(() => {
   const owned = persistState.meadow.owned
   const latestOwned = owned[owned.length - 1]?.id
-  if (latestOwned) return meadowSrc(latestOwned)
+  if (latestOwned) return latestOwned
   const chapterAnimal = animalByChapter(lesson.value?.chapterId || 'ch1')
-  return meadowSrc(chapterAnimal?.id ?? 'bunny')
+  return chapterAnimal?.id ?? 'bunny'
 })
 
 onMounted(() => {
@@ -93,7 +94,7 @@ function goMeadow() {
     >
       <span class="water-ripple" aria-hidden="true" />
       <img class="island-diorama" :src="islandArt" alt="" decoding="async" />
-      <img class="island-buddy floaty" :src="companionSrc" alt="" decoding="async" />
+      <animal-avatar class="island-buddy floaty" :animal-id="companionId" />
     </button>
 
     <today-goal-bar class="home-goal" />

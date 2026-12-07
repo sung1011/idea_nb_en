@@ -1,9 +1,27 @@
+import { ref } from 'vue'
 import { pickPraise, type PraiseKind } from '../data/praisePhrases'
 import { speechLang, speechLookupKey } from '../audio/speechKey'
 
-export { playNudge, playPop, playSuccess, playTap } from './useSfx'
+export { playNudge, playPop, playSuccess, playTap, setSfxMuted, sfxMuted } from './useSfx'
 export { pickPraise }
 export type { PraiseKind }
+
+const SLOW_KEY = 'starWords.slowSpeech'
+export const slowSpeech = ref(typeof localStorage !== 'undefined' && localStorage.getItem(SLOW_KEY) === '1')
+
+export function setSlowSpeech(slow: boolean) {
+  slowSpeech.value = slow
+  try {
+    if (slow) localStorage.setItem(SLOW_KEY, '1')
+    else localStorage.removeItem(SLOW_KEY)
+  } catch {
+    /* ignore storage quota */
+  }
+}
+
+export function toggleSlowSpeech() {
+  setSlowSpeech(!slowSpeech.value)
+}
 
 /** One silent wav so the first tap can unlock audio on iOS. */
 const SILENT_WAV = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA='
@@ -16,6 +34,45 @@ let audio: HTMLAudioElement | null = null
 let unlocked = false
 let seq = 0
 let currentResolve: (() => void) | null = null
+
+const PHONEME_FALLBACK_TEXT: Record<string, string> = {
+  a: 'aah',
+  b: 'buh',
+  c: 'kuh',
+  d: 'duh',
+  e: 'eh',
+  f: 'fff',
+  g: 'guh',
+  h: 'huh',
+  i: 'ih',
+  j: 'juh',
+  k: 'kuh',
+  l: 'lll',
+  m: 'mmm',
+  n: 'nnn',
+  o: 'aw',
+  p: 'puh',
+  q: 'kwuh',
+  r: 'rrr',
+  s: 'sss',
+  t: 'tuh',
+  u: 'uh',
+  v: 'vvv',
+  w: 'wuh',
+  x: 'ks',
+  y: 'yuh',
+  z: 'zzz',
+  ch: 'chuh',
+  sh: 'shh',
+  th: 'thh',
+  ck: 'kuh',
+  ng: 'ngg',
+  nk: 'nk',
+  qu: 'kwuh',
+  ll: 'lll',
+  ss: 'sss',
+  zz: 'zzz',
+}
 
 export async function speakPraise(kind: PraiseKind): Promise<string> {
   const line = pickPraise(kind)
@@ -97,6 +154,16 @@ function releaseCurrent(): void {
   resolve?.()
 }
 
+function effectiveSynthRate(lang: string, baseRate: number): number {
+  if (speechLang(lang) === 'zh-CN') return baseRate
+  return slowSpeech.value ? Math.min(baseRate, 0.66) : baseRate
+}
+
+function effectiveAudioPlaybackRate(lang: string): number {
+  if (speechLang(lang) === 'zh-CN') return 1
+  return slowSpeech.value ? 0.76 : 1
+}
+
 function systemSpeak(text: string, lang: string, rate: number, token: number): void {
   if (!window.speechSynthesis || seq !== token) {
     releaseCurrent()
@@ -105,7 +172,7 @@ function systemSpeak(text: string, lang: string, rate: number, token: number): v
   window.speechSynthesis.cancel()
   const utter = new SpeechSynthesisUtterance(text)
   utter.lang = lang
-  utter.rate = rate
+  utter.rate = effectiveSynthRate(lang, rate)
   utter.pitch = 1.12
   if (speechLang(lang) === 'zh-CN') {
     const voice = pickZhVoice()
@@ -140,6 +207,31 @@ export async function warmChapterStoryAudio(files: string[]): Promise<void> {
   )
 }
 
+/** Gently pre-warm word audio clips into Workbox runtime cache during idle time. */
+export function warmLessonSpeech(lines: string[]): void {
+  if (typeof window === 'undefined' || !lines.length) return
+  void loadManifest().then(() => {
+    const urls: string[] = []
+    for (const raw of lines) {
+      const key = speechLookupKey(raw.trim(), 'en-US')
+      const file = clips?.[key]
+      if (file) urls.push(clipUrl(file))
+    }
+    const task = () => {
+      for (const url of urls.slice(0, 16)) {
+        void fetch(url, { priority: 'low' } as RequestInit).catch(() => undefined)
+      }
+    }
+    const ric = (window as Window & { requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number })
+      .requestIdleCallback
+    if (typeof ric === 'function') {
+      ric(task, { timeout: 2000 })
+    } else {
+      globalThis.setTimeout(task, 500)
+    }
+  })
+}
+
 function playResolved(
   src: string,
   text: string,
@@ -147,6 +239,7 @@ function playResolved(
   rate: number,
   token: number,
   cleanup?: () => void,
+  forceNormalSpeed = false,
 ): void {
   const el = element()
   let handed = false
@@ -160,20 +253,40 @@ function playResolved(
     handed = true
     el.onended = null
     el.onerror = null
+    el.playbackRate = 1
     systemSpeak(text, lang, rate, token)
   }
   el.onended = null
   el.onerror = null
   el.pause()
   el.src = src
+  el.playbackRate = forceNormalSpeed ? 1 : effectiveAudioPlaybackRate(lang)
   el.onended = () => {
     finishCleanup()
+    el.playbackRate = 1
     if (seq !== token || handed) return
     handed = true
     releaseCurrent()
   }
   el.onerror = fail
   void el.play().catch(fail)
+}
+
+/**
+ * Speak a phonics grapheme/digraph sound (e.g. 'c' -> /k/, 'ch' -> /tʃ/, 'ng' -> /ŋ/)
+ * using pre-generated neural phoneme clips in public/audio/phonemes/.
+ */
+export function speakPhoneme(grapheme: string): Promise<void> {
+  const clean = grapheme.trim().toLowerCase().replace(/[^a-z]/g, '')
+  if (!clean) return Promise.resolve()
+  stopSpeech()
+  const token = seq
+  const fallback = PHONEME_FALLBACK_TEXT[clean] ?? clean
+  const src = clipUrl(`audio/phonemes/${clean}.mp3`)
+  return new Promise((resolve) => {
+    currentResolve = resolve
+    playResolved(src, fallback, 'en-US', 0.9, token, undefined, true)
+  })
 }
 
 /**
@@ -217,26 +330,7 @@ export function speakStoryLine(file: string, text: string, lang = 'en-US'): Prom
 }
 
 function playClip(file: string, text: string, lang: string, rate: number, token: number): void {
-  const el = element()
-  let handed = false
-  const fail = () => {
-    if (seq !== token || handed) return
-    handed = true
-    el.onended = null
-    el.onerror = null
-    systemSpeak(text, lang, rate, token)
-  }
-  el.onended = null
-  el.onerror = null
-  el.pause()
-  el.src = clipUrl(file)
-  el.onended = () => {
-    if (seq !== token || handed) return
-    handed = true
-    releaseCurrent()
-  }
-  el.onerror = fail
-  void el.play().catch(fail)
+  playResolved(clipUrl(file), text, lang, rate, token)
 }
 
 /** The promise settles when the clip ends, play errors then system speech finishes, or stopSpeech runs. */
@@ -270,6 +364,7 @@ export function stopSpeech(): void {
     audio.onended = null
     audio.onerror = null
     audio.pause()
+    audio.playbackRate = 1
   }
   releaseCurrent()
 }

@@ -1,17 +1,19 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue'
+import animalAvatar from '../components/animalAvatar.vue'
 import bigButton from '../components/bigButton.vue'
 import gateTopBar from '../components/gateTopBar.vue'
 import levelClearSheet from '../components/levelClearSheet.vue'
 import numberClay from '../components/numberClay.vue'
 import wordPic from '../components/wordPic.vue'
 import { useChapterLevel } from '../composables/useChapterLevel'
+import { noteWordHit, noteWordMiss } from '../composables/useParentTools'
 import { persistState } from '../composables/progressStore'
 import { playNudge, playPop, playSuccess } from '../composables/useSfx'
-import { speak, stopSpeech } from '../composables/useSpeech'
+import { speak, stopSpeech, warmLessonSpeech } from '../composables/useSpeech'
 import { unlockWord } from '../composables/useWordAtlas'
 import { getLesson } from '../data/chapters'
-import { meadowRoster, meadowSrc } from '../meadow/meadowConfig'
+import { meadowRoster } from '../meadow/meadowConfig'
 
 const {
   level,
@@ -266,6 +268,7 @@ async function fireAt(el: HTMLElement) {
 async function onMiss(bubble: FloatBubble) {
   combo.value = 0
   comboText.value = ''
+  if (!numberByWord.size) noteWordMiss(target.value)
   bubble.wobble = false
   await nextTick()
   if (!alive || !bubbles.value.some((item) => item.id === bubble.id)) return
@@ -292,8 +295,11 @@ async function onHit(bubble: FloatBubble) {
   if (el) await fireAt(el)
   if (!alive) return
   bubble.popping = true
-  playPop()
-  unlockWord(bubble.word)
+  playPop(Math.min(8, combo.value))
+  if (!numberByWord.size) {
+    unlockWord(bubble.word)
+    noteWordHit(bubble.word)
+  }
   await wait(320)
   if (!alive) return
   bubbleEls.delete(bubble.id)
@@ -331,7 +337,7 @@ async function popGiant(event: PointerEvent) {
   event.preventDefault()
   phase.value = 'done'
   giantPop.value = true
-  playPop()
+  playPop(6)
   playSuccess()
   await speak(sentence.value)
   if (!alive) return
@@ -344,6 +350,7 @@ function replay() {
 }
 
 onMounted(() => {
+  warmLessonSpeech([...pool, sentence.value])
   fillStart()
   sayTarget()
 })
@@ -439,7 +446,7 @@ onUnmounted(() => {
       />
 
       <div class="shooter" :data-shooter="shooterId">
-        <img class="pet" :src="meadowSrc(shooterId)" alt="" draggable="false" />
+        <animal-avatar class="pet" :animal-id="shooterId" />
         <div class="gun-wrap">
           <img class="gun" :src="art('bubble-gun')" alt="" draggable="false" />
           <span :ref="setMuzzle" class="muzzle" />

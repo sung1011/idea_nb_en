@@ -8,7 +8,8 @@ import wordPic from '../components/wordPic.vue'
 import { magnetPoint, nearestBasket, SNAP_RANGE } from '../composables/useDragSnap'
 import { useChapterLevel } from '../composables/useChapterLevel'
 import { flyStarFrom, tweenCelebrate, tweenPulse, tweenShake, tweenSnapTo, waitAfterStar } from '../composables/useMotion'
-import { pickPraise, playNudge, playPop, playSuccess, speak, stopSpeech } from '../composables/useSpeech'
+import { noteWordHit, noteWordMiss } from '../composables/useParentTools'
+import { pickPraise, playNudge, playPop, playSuccess, speak, speakPhoneme, stopSpeech, warmLessonSpeech } from '../composables/useSpeech'
 import { unlockWord } from '../composables/useWordAtlas'
 import { getLesson } from '../data/chapters'
 import { buildSpellTiles, nextEmptySlot, wordLetters, type SpellTile } from '../data/spellTiles'
@@ -130,6 +131,7 @@ function placeLetter(ch: string, slotIndex: number, tileId: string): boolean {
 
 async function softMiss(targetEl: unknown, slotIndex = -1) {
   playNudge()
+  noteWordMiss(target.value)
   prompt.value = pickPraise('soft')
   shakingSlot.value = slotIndex
   await tweenShake(targetEl)
@@ -140,10 +142,18 @@ async function softMiss(targetEl: unknown, slotIndex = -1) {
 }
 
 async function afterPlace(source: Element | null, slotIndex: number) {
-  playPop()
+  playPop(slotIndex)
   const filled = slotEl(slotIndex)
   if (filled) void tweenPulse(filled)
-  if (slots.value.every(Boolean)) {
+  const placed = slots.value[slotIndex]
+  const allFilled = slots.value.every(Boolean)
+  if (placed) {
+    await speakPhoneme(placed)
+    if (!alive) return
+  }
+  if (allFilled) {
+    await new Promise<void>((resolve) => window.setTimeout(resolve, 180))
+    if (!alive) return
     await succeedWord(source)
     return
   }
@@ -154,14 +164,15 @@ async function succeedWord(source: Element | null) {
   locked.value = true
   celebrating.value = true
   revealed.value = true
+  noteWordHit(target.value)
   prompt.value = pickPraise('step')
   unlockWord(target.value)
   void flyStarFrom(source)
-  await Promise.all([tweenCelebrate(boardEl.value), speak(prompt.value)])
-  if (!alive) return
   await speak(target.value)
   if (!alive) return
-  await new Promise<void>((resolve) => window.setTimeout(resolve, 420))
+  await Promise.all([tweenCelebrate(boardEl.value), speak(prompt.value)])
+  if (!alive) return
+  await new Promise<void>((resolve) => window.setTimeout(resolve, 360))
   if (wordIndex.value >= words.length - 1) {
     await finishGate()
     return
@@ -294,6 +305,7 @@ async function dropAt(x: number, y: number) {
 }
 
 onMounted(() => {
+  warmLessonSpeech(words)
   resetBoard()
   void ask()
 })
@@ -341,7 +353,9 @@ onUnmounted(() => {
             hover: hoverSlot === index,
           }"
         >
-          <span v-if="slots[index]" class="slot-tile">{{ slots[index] }}</span>
+          <span v-if="slots[index]" class="slot-tile" :class="{ digraph: (slots[index]?.length ?? 0) > 1 }">
+            {{ slots[index] }}
+          </span>
         </span>
       </div>
 
@@ -354,7 +368,7 @@ onUnmounted(() => {
           :data-spell-tile="tile.id"
           class="tile"
           type="button"
-          :class="{ shake: shakingTile === tile.id, dragging: dragging === tile.id }"
+          :class="{ shake: shakingTile === tile.id, dragging: dragging === tile.id, digraph: tile.ch.length > 1 }"
           :disabled="!canPlay || locked || done"
           :aria-label="tile.ch"
           :drag-options="dragOptions"
@@ -637,6 +651,17 @@ onUnmounted(() => {
 .ghost.show {
   opacity: 1;
   visibility: visible;
+}
+
+.slot-tile.digraph {
+  font-size: 28px;
+  letter-spacing: -0.02em;
+}
+
+.tile.digraph {
+  font-size: 28px;
+  padding: 0 14px;
+  letter-spacing: -0.02em;
 }
 
 .hint {

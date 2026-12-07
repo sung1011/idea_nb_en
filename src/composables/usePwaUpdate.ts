@@ -1,7 +1,7 @@
 import { currentBuildVersion } from '../appVersion'
 import { registerSW } from 'virtual:pwa-register'
 
-const UPDATE_INTERVAL_MS = 20 * 1000
+const UPDATE_INTERVAL_MS = 3 * 60 * 1000
 const RELOAD_GUARD_MS = 15_000
 const RELOAD_GUARD_KEY = 'starWords.pwaReloadAt'
 
@@ -96,6 +96,7 @@ export async function checkForAppUpdate(): Promise<'updated' | 'current'> {
 
 function bindUpdateChecks(reg: ServiceWorkerRegistration) {
   const check = () => {
+    if (document.visibilityState === 'hidden') return
     void reg.update().catch(() => undefined)
   }
   document.addEventListener('visibilitychange', () => {

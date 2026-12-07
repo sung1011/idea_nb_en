@@ -5,7 +5,16 @@ import gateTopBar from '../components/gateTopBar.vue'
 import levelClearSheet from '../components/levelClearSheet.vue'
 import { flyStarFrom, tweenCelebrate, tweenPopDown, tweenPopUp, tweenShake, waitAfterStar } from '../composables/useMotion'
 import { useChapterLevel } from '../composables/useChapterLevel'
-import { pickPraise, playNudge, playPop, playSuccess, speak, stopSpeech } from '../composables/useSpeech'
+import { noteWordHit, noteWordMiss } from '../composables/useParentTools'
+import {
+  pickPraise,
+  playNudge,
+  playPop,
+  playSuccess,
+  speak,
+  stopSpeech,
+  warmLessonSpeech,
+} from '../composables/useSpeech'
 import { unlockWord } from '../composables/useWordAtlas'
 import numberClay from '../components/numberClay.vue'
 import wordPic from '../components/wordPic.vue'
@@ -133,8 +142,11 @@ async function onTap(mole: Mole, event: MouseEvent) {
   const target = event.currentTarget instanceof Element ? event.currentTarget : null
   if (mole.word === targetWord.value) {
     locked.value = true
-    playPop()
-    if (!numberByWord.value.size) unlockWord(mole.word)
+    playPop(correctCount.value)
+    if (!numberByWord.value.size) {
+      unlockWord(mole.word)
+      noteWordHit(mole.word)
+    }
     if (!caught.value.includes(mole.word)) {
       caught.value = [...caught.value, mole.word]
     }
@@ -152,6 +164,7 @@ async function onTap(mole: Mole, event: MouseEvent) {
     await showWave()
     return
   }
+  if (!numberByWord.value.size) noteWordMiss(targetWord.value)
   shaking.value = `${mole.hole}-${mole.word}`
   playNudge()
   await tweenShake(target)
@@ -165,6 +178,7 @@ async function replay() {
 }
 
 onMounted(() => {
+  warmLessonSpeech(words)
   void showWave()
 })
 

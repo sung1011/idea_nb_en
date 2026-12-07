@@ -83,9 +83,9 @@ export default defineConfig({
         start_url: base,
         scope: base,
         display: 'standalone',
-        orientation: 'portrait',
-        theme_color: '#7ec8e3',
-        background_color: '#7ec8e3',
+        orientation: 'any',
+        theme_color: '#67c3e8',
+        background_color: '#67c3e8',
         icons: [
           {
             src: 'pwa-192x192.png',
@@ -111,17 +111,55 @@ export default defineConfig({
         skipWaiting: true,
         clientsClaim: true,
         cleanupOutdatedCaches: true,
-        // Each file keeps its own content revision. Unchanged mp3s are copied inside the cache.
-        globPatterns: ['**/*.{js,css,html,svg,png,webp,ico,mp3,wav,ogg,m4a}', 'audio/manifest.json'],
-        // Chapter stories are fetched into the Cache API when that story opens.
-        // version.json / history.json must stay network-fresh for the update bubble.
-        globIgnores: ['**/story-ch*-p*-*.mp3', '**/version.json', '**/history.json'],
+        // Precache only core app shell, UI/character sprites, local fonts, and tiny phoneme clips (< 3 MB total).
+        globPatterns: ['**/*.{js,css,html,svg,png,webp,ico,woff2,mp3}', 'audio/manifest.json'],
+        globIgnores: [
+          '**/icon-1024.png',
+          '**/story/**',
+          '**/word-cards/*.webp',
+          '**/audio/*.mp3',
+          '**/version.json',
+          '**/history.json',
+        ],
         navigateFallback: 'index.html',
         navigateFallbackDenylist: [/\/version\.json$/i, /\/history\.json$/i],
         runtimeCaching: [
           {
             urlPattern: /\/(?:version|history)\.json$/i,
             handler: 'NetworkOnly',
+          },
+          {
+            urlPattern: /\/word-cards\/.*\.webp$/i,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'star-words-cards',
+              expiration: {
+                maxEntries: 300,
+                maxAgeSeconds: 90 * 24 * 60 * 60,
+              },
+            },
+          },
+          {
+            urlPattern: /\/story\/ch\d+\/.*\.webp$/i,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'star-words-story-art',
+              expiration: {
+                maxEntries: 250,
+                maxAgeSeconds: 90 * 24 * 60 * 60,
+              },
+            },
+          },
+          {
+            urlPattern: /\/audio\/.*\.mp3$/i,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'star-words-audio',
+              expiration: {
+                maxEntries: 2200,
+                maxAgeSeconds: 90 * 24 * 60 * 60,
+              },
+            },
           },
         ],
         maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,

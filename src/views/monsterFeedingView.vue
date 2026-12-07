@@ -6,8 +6,9 @@ import levelClearSheet from '../components/levelClearSheet.vue'
 import numberClay from '../components/numberClay.vue'
 import wordPic from '../components/wordPic.vue'
 import { useChapterLevel } from '../composables/useChapterLevel'
+import { noteWordHit, noteWordMiss } from '../composables/useParentTools'
 import { playBurp, playNudge, playSuccess } from '../composables/useSfx'
-import { pickPraise, speak, stopSpeech } from '../composables/useSpeech'
+import { pickPraise, speak, stopSpeech, warmLessonSpeech } from '../composables/useSpeech'
 import { unlockWord } from '../composables/useWordAtlas'
 import { monsterOrderLine } from '../data/monsterOrders'
 
@@ -52,12 +53,14 @@ const shaking = ref(false)
 const burping = ref(false)
 const locked = ref(true)
 const celebrating = ref(false)
+const showDragHint = ref(false)
 const mouthEl = ref<HTMLElement | null>(null)
 
 let alive = true
 let pointerId = -1
 let startX = 0
 let startY = 0
+let hintTimer = 0
 
 const target = computed(() => rounds[fed.value] ?? '')
 const orderLine = computed(() => monsterOrderLine(patternByWord.get(target.value.toLowerCase()) ?? '', target.value))
@@ -91,6 +94,8 @@ function onDown(event: PointerEvent, word: string) {
   if (locked.value || celebrating.value || eaten.value.includes(word)) return
   const el = event.currentTarget
   if (!(el instanceof HTMLElement)) return
+  showDragHint.value = false
+  window.clearTimeout(hintTimer)
   el.setPointerCapture(event.pointerId)
   pointerId = event.pointerId
   startX = event.clientX
@@ -126,6 +131,7 @@ async function onUp(event: PointerEvent, word: string) {
     if (dropped || Math.hypot(event.clientX - startX, event.clientY - startY) > 12) {
       pop.value = word
       if (dropped) {
+        if (!numberByWord.size) noteWordMiss(target.value)
         shaking.value = true
         window.setTimeout(() => {
           shaking.value = false
@@ -146,7 +152,10 @@ async function feed(word: string) {
   if (!alive || celebrating.value) return
   locked.value = true
   eaten.value = [...eaten.value, word]
-  unlockWord(word)
+  if (!numberByWord.size) {
+    unlockWord(word)
+    noteWordHit(word)
+  }
   pose.value = 'chew'
   chewing.value = true
   fed.value += 1
@@ -182,12 +191,19 @@ function replay() {
 }
 
 onMounted(() => {
+  warmLessonSpeech(
+    rounds.map((w) => monsterOrderLine(patternByWord.get(w.toLowerCase()) ?? '', w)),
+  )
   locked.value = false
   void sayOrder()
+  hintTimer = window.setTimeout(() => {
+    if (alive && fed.value === 0 && !pulling.value) showDragHint.value = true
+  }, 3600)
 })
 
 onUnmounted(() => {
   alive = false
+  window.clearTimeout(hintTimer)
   stopSpeech()
 })
 </script>
@@ -229,6 +245,7 @@ onUnmounted(() => {
         <template v-if="!eaten.includes(word)">
           <number-clay v-if="numeralFor(word) != null" :value="numeralFor(word) ?? 0" size="md" />
           <word-pic v-else :word="word" :size="112" />
+          <span v-if="showDragHint && word === target" class="drag-finger" aria-hidden="true">👆</span>
         </template>
       </div>
     </div>
@@ -432,6 +449,28 @@ onUnmounted(() => {
   0% { transform: translate3d(0, 8px, 0) scale(0.4); opacity: 0; }
   35% { opacity: 1; }
   100% { transform: translate3d(0, -78px, 0) scale(1.25); opacity: 0; }
+}
+
+.drag-finger {
+  position: absolute;
+  right: 8px;
+  bottom: 4px;
+  font-size: 30px;
+  pointer-events: none;
+  filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.28));
+  animation: drag-up 1.35s ease-in-out infinite;
+}
+
+@keyframes drag-up {
+  0%,
+  100% {
+    transform: translate3d(0, 6px, 0) scale(1);
+    opacity: 0.85;
+  }
+  55% {
+    transform: translate3d(-8px, -34px, 0) scale(1.08);
+    opacity: 1;
+  }
 }
 
 @media (min-width: 768px) {
