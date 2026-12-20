@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import bigButton from '../components/bigButton.vue'
 import slowSpeechPill from '../components/slowSpeechPill.vue'
 import starBar from '../components/starBar.vue'
+import uiIcon from '../components/uiIcon.vue'
 import { claimChapterStoryStar, isChapterStoryUnlocked } from '../composables/useProgress'
 import { useSpeakPageLock } from '../composables/useSpeakPageLock'
 import { playPop, speakStoryLine, stopSpeech, warmChapterStoryAudio } from '../composables/useSpeech'
@@ -169,7 +170,9 @@ onUnmounted(() => {
     <header class="top-row">
       <div class="top-nav-group">
         <button class="ghost-btn" type="button" @click="onLeave">← 地图</button>
-        <button class="home-pill-btn" type="button" aria-label="回首页" @click="goHome">🏠</button>
+        <button class="home-pill-btn" type="button" aria-label="回首页" @click="goHome">
+          <ui-icon name="home" :size="20" />
+        </button>
       </div>
       <div class="top-tools-row">
         <slow-speech-pill />

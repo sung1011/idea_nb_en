@@ -7,7 +7,6 @@ defineProps<{
 
 <template>
   <button class="big-btn" :class="[variant ?? 'primary', { compact }]" type="button">
-    <span class="big-btn-shine" aria-hidden="true" />
     <span class="big-btn-content">
       <slot />
     </span>
@@ -19,27 +18,16 @@ defineProps<{
   position: relative;
   width: 100%;
   min-height: var(--touch);
-  padding: 14px 22px;
-  border-radius: 999px;
-  font-size: 24px;
+  padding: 13px 22px;
+  border-radius: 22px;
+  font-size: 20px;
   font-weight: 800;
-  letter-spacing: 0.02em;
+  letter-spacing: 0.015em;
   overflow: hidden;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  transition: transform 0.12s cubic-bezier(0.22, 0.8, 0.3, 1), box-shadow 0.12s ease;
-}
-
-.big-btn-shine {
-  position: absolute;
-  left: 20px;
-  right: 20px;
-  top: 6px;
-  height: 11px;
-  border-radius: 999px;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.62) 0%, rgba(255, 255, 255, 0) 100%);
-  pointer-events: none;
+  transition: transform 0.12s cubic-bezier(0.22, 0.8, 0.3, 1), box-shadow 0.12s ease, opacity 0.16s ease;
 }
 
 .big-btn-content {
@@ -48,86 +36,90 @@ defineProps<{
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 10px;
+  gap: 8px;
 }
 
 .big-btn:active:not(:disabled) {
-  transform: translateY(4px);
+  transform: translateY(3px);
 }
 
 .big-btn:disabled {
-  opacity: 0.62;
+  background: linear-gradient(180deg, #f3ede0 0%, #e7decb 100%);
+  border: 1.5px solid rgba(255, 255, 255, 0.85);
+  color: #a1917d;
+  text-shadow: none;
+  box-shadow: 0 3px 0 rgba(176, 158, 130, 0.45);
+  opacity: 0.92;
 }
 
 .primary {
-  background: linear-gradient(180deg, #ffd875 0%, #ffa333 52%, #f48116 100%);
-  border: 2px solid rgba(255, 245, 214, 0.85);
-  color: #fffdf9;
-  text-shadow: 0 2px 0 rgba(154, 68, 4, 0.55);
+  background: linear-gradient(180deg, #ffae42 0%, #f5821f 100%);
+  border: 1.5px solid rgba(255, 240, 210, 0.72);
+  color: #ffffff;
+  text-shadow: 0 1px 2px rgba(154, 68, 4, 0.35);
   box-shadow:
-    inset 0 -3px 0 rgba(180, 78, 4, 0.28),
-    0 7px 0 #c65d07,
-    0 12px 22px rgba(198, 93, 7, 0.28);
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.42),
+    0 5px 0 #c9620d,
+    0 12px 24px rgba(214, 108, 18, 0.24);
 }
 
 .primary:active:not(:disabled) {
   box-shadow:
-    inset 0 -2px 0 rgba(180, 78, 4, 0.28),
-    0 3px 0 #c65d07,
-    0 6px 12px rgba(198, 93, 7, 0.2);
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.35),
+    0 2px 0 #c9620d,
+    0 6px 12px rgba(214, 108, 18, 0.18);
 }
 
 .soft {
-  background: linear-gradient(180deg, #ffffff 0%, #faedd4 100%);
-  border: 2px solid #ffffff;
+  background: linear-gradient(180deg, #ffffff 0%, #fbf3e4 100%);
+  border: 1.5px solid rgba(255, 255, 255, 0.96);
   color: var(--ink);
   box-shadow:
-    inset 0 -2px 0 rgba(204, 177, 134, 0.35),
-    0 6px 0 #d5be97,
-    0 10px 18px rgba(62, 42, 30, 0.08);
+    inset 0 1px 0 #ffffff,
+    0 4px 0 rgba(196, 174, 140, 0.55),
+    0 10px 20px rgba(45, 74, 96, 0.08);
 }
 
 .soft:active:not(:disabled) {
-  box-shadow: 0 2px 0 #d5be97;
+  box-shadow: 0 2px 0 rgba(196, 174, 140, 0.55);
 }
 
 .outline {
-  background: rgba(255, 251, 240, 0.7);
+  background: rgba(255, 253, 248, 0.86);
   color: var(--ink);
-  box-shadow: 0 4px 0 rgba(180, 148, 102, 0.25);
-  border: 3px solid #dcc59e;
-}
-
-.outline .big-btn-shine {
-  display: none;
+  border: 2px solid #e2d2b5;
+  box-shadow: 0 3px 0 rgba(188, 162, 122, 0.28);
 }
 
 .listen {
-  background: linear-gradient(180deg, #b89eff 0%, #8a6df2 54%, #7251e3 100%);
-  border: 2px solid rgba(236, 228, 255, 0.72);
+  background: linear-gradient(180deg, #9b84f7 0%, #7658e6 100%);
+  border: 1.5px solid rgba(235, 228, 255, 0.65);
   color: #ffffff;
-  text-shadow: 0 2px 0 rgba(68, 42, 152, 0.45);
+  text-shadow: 0 1px 2px rgba(64, 38, 145, 0.32);
   box-shadow:
-    inset 0 -3px 0 rgba(68, 42, 152, 0.28),
-    0 7px 0 #5136ad,
-    0 12px 20px rgba(81, 54, 173, 0.24);
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.38),
+    0 5px 0 #553ab5,
+    0 12px 22px rgba(92, 64, 186, 0.24);
 }
 
 .listen:active:not(:disabled) {
-  box-shadow: 0 3px 0 #5136ad;
+  box-shadow: 0 2px 0 #553ab5;
 }
 
 .danger {
-  background: linear-gradient(180deg, #ffb49e 0%, #ff7b54 100%);
-  border: 2px solid rgba(255, 232, 224, 0.8);
+  background: linear-gradient(180deg, #ff9678 0%, #f0623f 100%);
+  border: 1.5px solid rgba(255, 228, 218, 0.72);
   color: #ffffff;
-  text-shadow: 0 2px 0 rgba(146, 44, 16, 0.45);
-  box-shadow: 0 7px 0 #cc4b26;
+  text-shadow: 0 1px 2px rgba(146, 44, 16, 0.35);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.38),
+    0 5px 0 #c14424;
 }
 
 .compact {
-  min-height: 54px;
-  padding: 10px 18px;
-  font-size: 18px;
+  min-height: 48px;
+  padding: 9px 16px;
+  border-radius: 18px;
+  font-size: 16px;
 }
 </style>

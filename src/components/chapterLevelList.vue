@@ -5,8 +5,7 @@ import { tweenPulse, tweenShake } from '../composables/useMotion'
 import { isChapterStoryUnlocked, useProgress } from '../composables/useProgress'
 import { playNudge, playTap } from '../composables/useSfx'
 import { speakZh } from '../composables/useSpeech'
-import { getChapterNumber, getLesson, getLevel } from '../data/chapters'
-import { PLAY_KIND_EMOJI } from '../data/playGallery'
+import { getChapterNumber, getLesson, getLevel, type PlayKind } from '../data/chapters'
 import {
   comingSoonCopy,
   lessonLockHint,
@@ -16,11 +15,27 @@ import {
   replayAgainCopy,
 } from '../data/todayTasks'
 import bigButton from './bigButton.vue'
+import uiIcon, { type UiIconName } from './uiIcon.vue'
 
 const props = defineProps<{
   chapterId: string
   lessonId: string
 }>()
+
+const PLAY_ICON_MAP: Record<PlayKind, UiIconName> = {
+  flashFlip: 'flash',
+  monsterFeeding: 'monster',
+  bubbleShot: 'bubble',
+  whackWord: 'whack',
+  wordFish: 'fish',
+  echo: 'echo',
+  storyBook: 'story',
+  soundSpell: 'spell',
+  chapterFinale: 'finale',
+  numberFlash: 'number',
+  numberTap: 'number',
+  numberCount: 'number',
+}
 
 const STATUS_LABEL: Record<'locked' | 'unlocked' | 'cleared', string> = {
   locked: '未开',
@@ -70,7 +85,7 @@ const levelRows = computed(() => {
     .map((item, index) => ({
       ...item,
       order: getLevel(item.id)?.order ?? index + 1,
-      emoji: PLAY_KIND_EMOJI[item.play],
+      icon: PLAY_ICON_MAP[item.play] ?? 'star',
       isNext: item.id === nextId,
       playable: item.status === 'unlocked' || item.status === 'cleared',
     }))
@@ -204,22 +219,23 @@ onBeforeUnmount(() => {
         @click="selectLesson(item, $event)"
       >
         <span class="lt-top">
-          <span v-if="item.status === 'locked' || item.status === 'soon'" aria-hidden="true">🔒</span>
-          <span v-else-if="item.status === 'cleared'" class="lt-check" aria-hidden="true">★</span>
+          <ui-icon v-if="item.status === 'locked' || item.status === 'soon'" name="lock" :size="13" />
+          <ui-icon v-else-if="item.status === 'cleared'" name="star" :size="13" class="lt-check" />
           <b>第{{ item.order }}课</b>
         </span>
         <small class="lt-title">{{ item.titleZh }}</small>
       </button>
     </div>
 
-    <div class="card progress-card">
+    <div class="levels-scroll">
       <div class="head-row">
         <div class="head-copy">
           <p class="progress-title">{{ progressTitle }}</p>
           <p v-if="lessonMeta" class="range-line">{{ lessonMeta.syllabusRange }} · {{ lessonMeta.titleEn }}</p>
         </div>
         <button v-if="storyOpen" class="story-pill" type="button" @click="openStory">
-          📖 听故事
+          <ui-icon name="book" :size="15" />
+          <span>听故事</span>
         </button>
       </div>
 
@@ -243,24 +259,30 @@ onBeforeUnmount(() => {
           :aria-label="`第${row.order}关 ${row.titleZh}，${row.isNext ? '现在玩' : STATUS_LABEL[row.status]}`"
           @click="onLevelTap(row, $event)"
         >
-          <span class="gate-badge" aria-hidden="true">{{ row.status === 'locked' ? '🔒' : row.emoji }}</span>
+          <span class="gate-badge" aria-hidden="true">
+            <ui-icon :name="row.status === 'locked' ? 'lock' : row.icon" :size="22" />
+          </span>
           <span class="gate-copy">
             <b class="gate-name">第{{ row.order }}关 · {{ row.titleZh }}</b>
             <small>{{ row.titleEn }}</small>
           </span>
           <span class="gate-mark">
-            <span class="gate-star" :class="{ on: row.status === 'cleared' }" aria-hidden="true">★</span>
-            {{ row.isNext ? '现在玩' : STATUS_LABEL[row.status] }}
+            <ui-icon v-if="row.status === 'cleared'" name="star" :size="13" class="gate-star on" />
+            <ui-icon v-else-if="row.isNext" name="play" :size="12" />
+            <span>{{ row.isNext ? '现在玩' : STATUS_LABEL[row.status] }}</span>
           </span>
         </button>
       </div>
 
-      <p class="lock-hint" :class="{ show: Boolean(lockHint) }" aria-live="polite">
-        {{ lockHint || '　' }}
+      <p v-if="lockHint" class="lock-hint show" aria-live="polite">
+        {{ lockHint }}
       </p>
     </div>
 
-    <big-button class="start-btn" data-next-level-cta @click="go">▶ {{ startLabel }}</big-button>
+    <big-button class="start-btn" data-next-level-cta @click="go">
+      <ui-icon name="play" :size="18" />
+      <span>{{ startLabel }}</span>
+    </big-button>
   </div>
 </template>
 
@@ -269,29 +291,29 @@ onBeforeUnmount(() => {
   display: flex;
   flex-direction: column;
   min-height: 0;
-  gap: 8px;
+  gap: 10px;
 }
 
 .lesson-tabs {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 6px;
+  gap: 7px;
   flex-shrink: 0;
 }
 
 .lesson-tab {
-  min-height: 52px;
+  min-height: 50px;
   padding: 6px 4px;
-  border-radius: 18px;
-  background: rgba(255, 252, 244, 0.86);
-  border: 2px solid rgba(255, 255, 255, 0.92);
-  box-shadow: 0 4px 0 rgba(168, 134, 84, 0.24);
+  border-radius: 16px;
+  background: rgba(255, 253, 248, 0.88);
+  border: 1.5px solid rgba(255, 255, 255, 0.94);
+  box-shadow: 0 3px 10px rgba(45, 76, 98, 0.08);
   color: var(--ink);
   display: grid;
   justify-items: center;
   align-content: center;
   gap: 2px;
-  transition: transform 0.12s ease, background 0.14s ease, box-shadow 0.14s ease;
+  transition: transform 0.12s ease, background 0.14s ease;
 }
 
 .lesson-tab:active {
@@ -299,36 +321,34 @@ onBeforeUnmount(() => {
 }
 
 .lesson-tab.done {
-  background: linear-gradient(180deg, #effdf3 0%, #d4f5df 100%);
-  box-shadow: 0 4px 0 #8fd3a6;
+  background: linear-gradient(180deg, #effdf3 0%, #d8f6e2 100%);
 }
 
 .lesson-tab.locked {
-  background: rgba(234, 219, 195, 0.82);
-  color: #8b745d;
-  box-shadow: inset 0 2px 4px rgba(108, 74, 34, 0.12);
+  background: rgba(255, 253, 248, 0.56);
+  border-color: rgba(255, 255, 255, 0.65);
+  color: #8c7b6b;
+  box-shadow: none;
 }
 
 .lesson-tab.next {
-  background: linear-gradient(180deg, #fffbe2 0%, #ffeba8 100%);
-  box-shadow: 0 4px 0 #d99b26;
+  background: linear-gradient(180deg, #fffbe6 0%, #ffefc2 100%);
 }
 
 .lesson-tab.active {
-  background: linear-gradient(180deg, #ffb23f 0%, #f5841f 100%);
-  border-color: #ffffff;
+  background: linear-gradient(180deg, #ffae42 0%, #f5821f 100%);
+  border-color: rgba(255, 242, 214, 0.85);
   color: #ffffff;
-  text-shadow: 0 1px 0 rgba(132, 54, 6, 0.35);
   box-shadow:
-    0 0 0 2px rgba(255, 168, 36, 0.35),
-    0 5px 0 #be5b0b;
+    0 3px 0 #c9620d,
+    0 8px 16px rgba(214, 108, 18, 0.24);
 }
 
 .lt-top {
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: 800;
   line-height: 1.1;
 }
@@ -343,18 +363,22 @@ onBeforeUnmount(() => {
 
 .lt-title {
   max-width: 100%;
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 700;
-  opacity: 0.86;
+  opacity: 0.82;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.progress-card {
+.levels-scroll {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
+  padding: 2px 2px 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 }
 
 .head-row {
@@ -362,7 +386,7 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  margin-bottom: 10px;
+  padding: 2px 4px 0;
 }
 
 .head-copy {
@@ -371,25 +395,29 @@ onBeforeUnmount(() => {
 
 .progress-title {
   margin: 0;
-  font-size: 18px;
+  font-size: 16px;
   font-weight: 800;
+  color: var(--ink);
 }
 
 .range-line {
   margin: 2px 0 0;
-  font-size: 13px;
-  font-weight: 700;
+  font-size: 12.5px;
+  font-weight: 650;
   color: var(--muted);
 }
 
 .story-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   flex-shrink: 0;
   min-height: 36px;
   padding: 5px 12px;
   border-radius: 999px;
-  background: linear-gradient(180deg, #c6b0ff 0%, #9b7bf2 100%);
-  border: 2px solid #ffffff;
-  box-shadow: 0 3px 0 #6c4ac7;
+  background: linear-gradient(180deg, #9b84f7 0%, #7658e6 100%);
+  border: 1.5px solid rgba(255, 255, 255, 0.85);
+  box-shadow: 0 3px 0 #553ab5;
   color: #ffffff;
   font-size: 13px;
   font-weight: 800;
@@ -401,22 +429,24 @@ onBeforeUnmount(() => {
 
 .gates {
   display: grid;
-  gap: 8px;
+  gap: 9px;
 }
 
 .gate {
   display: grid;
   grid-template-columns: 44px 1fr auto;
   align-items: center;
-  gap: 10px;
-  min-height: 58px;
-  padding: 8px 12px;
+  gap: 11px;
+  min-height: 62px;
+  padding: 9px 12px;
   border-radius: 20px;
-  background: linear-gradient(180deg, #ffffff 0%, #f9eed8 100%);
-  border: 2px solid #ffffff;
-  box-shadow: 0 4px 0 #d8c19a;
+  background: rgba(255, 253, 248, 0.94);
+  border: 1.5px solid rgba(255, 255, 255, 0.96);
+  box-shadow:
+    0 3px 0 rgba(188, 165, 128, 0.34),
+    0 8px 18px rgba(42, 74, 96, 0.07);
   font-weight: 700;
-  color: inherit;
+  color: var(--ink);
   text-align: left;
   transition: transform 0.12s ease;
 }
@@ -426,31 +456,34 @@ onBeforeUnmount(() => {
 }
 
 .gate.done {
-  background: linear-gradient(180deg, #f0fdf4 0%, #d6f5e0 100%);
-  box-shadow: 0 4px 0 #92d3a8;
+  background: linear-gradient(180deg, #f3fef6 0%, #dff8e7 100%);
+  box-shadow:
+    0 3px 0 rgba(124, 198, 152, 0.45),
+    0 8px 16px rgba(42, 110, 68, 0.08);
 }
 
 .gate.locked {
-  background: #eadbc3;
-  color: #846f58;
-  box-shadow: inset 0 2px 5px rgba(108, 74, 34, 0.14);
+  background: rgba(255, 253, 248, 0.62);
+  border-color: rgba(255, 255, 255, 0.72);
+  color: #8c7b6b;
+  box-shadow: none;
 }
 
 .gate.next {
-  background: linear-gradient(180deg, #fff9db 0%, #ffe596 100%);
+  background: linear-gradient(180deg, #fffdf2 0%, #fff1c2 100%);
+  border-color: #ffd36a;
   box-shadow:
-    0 0 0 3px rgba(255, 168, 36, 0.34),
-    0 5px 0 #d99b26;
+    0 4px 0 rgba(217, 155, 38, 0.55),
+    0 12px 22px rgba(217, 155, 38, 0.16);
 }
 
 .gate-badge {
-  width: 40px;
-  height: 40px;
+  width: 42px;
+  height: 42px;
   border-radius: 14px;
-  background: #f3e2c3;
+  background: #f6efe1;
   display: grid;
   place-items: center;
-  font-size: 22px;
 }
 
 .gate.done .gate-badge {
@@ -458,66 +491,78 @@ onBeforeUnmount(() => {
 }
 
 .gate.next .gate-badge {
-  background: #ffe9a6;
+  background: #ffe69c;
+}
+
+.gate.locked .gate-badge {
+  background: rgba(226, 214, 196, 0.55);
 }
 
 .gate-copy {
   display: grid;
-  gap: 1px;
+  gap: 2px;
   min-width: 0;
 }
 
 .gate-name {
-  font-size: 16px;
+  font-size: 15.5px;
   font-weight: 800;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .gate-copy small {
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 650;
   color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.gate.locked .gate-copy small {
+  color: #a39383;
 }
 
 .gate-mark {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 4px 10px;
+  gap: 4px;
+  padding: 5px 11px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.78);
-  font-size: 14px;
+  background: #f4ecdc;
+  color: #7d6452;
+  font-size: 13px;
   font-weight: 800;
   white-space: nowrap;
 }
 
-.gate.next .gate-mark {
-  background: #ff8c1a;
-  color: #ffffff;
+.gate.done .gate-mark {
+  background: rgba(255, 255, 255, 0.88);
+  color: #267a44;
 }
 
-.gate-star {
-  font-size: 16px;
-  color: #cbb28c;
+.gate.next .gate-mark {
+  background: linear-gradient(180deg, #ffae42 0%, #f5821f 100%);
+  color: #ffffff;
+  box-shadow: 0 2px 6px rgba(214, 108, 18, 0.28);
+}
+
+.gate.locked .gate-mark {
+  background: rgba(232, 222, 204, 0.6);
+  color: #9e8e7e;
 }
 
 .gate-star.on {
   color: #f59e0b;
 }
 
-.gate.next .gate-star {
-  color: #fff3b0;
-}
-
 .lock-hint {
-  margin: 8px 0 0;
-  min-height: 18px;
+  margin: 2px 0 0;
   text-align: center;
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: 800;
-  color: transparent;
-}
-
-.lock-hint.show {
   color: #b45309;
 }
 </style>

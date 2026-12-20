@@ -149,14 +149,16 @@ function onLeave() {
 
 .sentence-row {
   width: 100%;
-  min-height: 78px;
-  padding: 8px 14px 8px 10px;
-  border-radius: 24px;
-  background: linear-gradient(180deg, #fffdf9 0%, #faecd0 100%);
-  border: 2px solid #ffffff;
-  box-shadow: 0 6px 0 #d5bc92;
+  min-height: 76px;
+  padding: 9px 14px 9px 10px;
+  border-radius: 22px;
+  background: rgba(255, 253, 248, 0.96);
+  border: 1.5px solid #ffffff;
+  box-shadow:
+    0 3px 0 rgba(188, 165, 128, 0.34),
+    0 10px 20px rgba(42, 74, 96, 0.07);
   display: grid;
-  grid-template-columns: 76px 1fr auto;
+  grid-template-columns: 72px 1fr auto;
   gap: 12px;
   align-items: center;
   text-align: left;
@@ -168,10 +170,10 @@ function onLeave() {
 }
 
 .thumb {
-  width: 76px;
-  height: 76px;
-  border-radius: 18px;
-  background: rgba(255, 255, 255, 0.72);
+  width: 72px;
+  height: 72px;
+  border-radius: 16px;
+  background: #f6efe1;
   display: grid;
   place-items: center;
 }
@@ -187,14 +189,14 @@ function onLeave() {
 }
 
 .copy b {
-  font-size: 17px;
+  font-size: 16.5px;
   font-weight: 800;
   line-height: 1.25;
   color: var(--ink);
 }
 
 .copy small {
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: 700;
   color: var(--muted);
 }
@@ -203,26 +205,26 @@ function onLeave() {
   width: 36px;
   height: 36px;
   border-radius: 50%;
-  background: #ede4ff;
+  background: #efe7ff;
   display: grid;
   place-items: center;
-  font-size: 16px;
+  font-size: 15px;
 }
 
 .locked {
-  background: #eadbc2;
-  border-color: rgba(255, 255, 255, 0.45);
-  box-shadow: inset 0 3px 6px rgba(112, 76, 36, 0.16);
-  color: #8f7960;
+  background: rgba(255, 253, 248, 0.66);
+  border: 2px dashed rgba(176, 156, 126, 0.45);
+  box-shadow: none;
+  color: #9e8a72;
 }
 
 .locked .thumb {
-  background: rgba(255, 255, 255, 0.25);
-  filter: brightness(0.2) sepia(0.4) opacity(0.24);
+  background: rgba(255, 253, 248, 0.55);
+  filter: grayscale(1) brightness(0.62) opacity(0.18);
 }
 
 .locked .copy b,
 .locked .copy small {
-  color: #8f7960;
+  color: #9e8a72;
 }
 </style>

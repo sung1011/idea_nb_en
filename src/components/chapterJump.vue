@@ -1,9 +1,16 @@
 <script setup lang="ts">
+import { ref } from 'vue'
+import { playTap } from '../composables/useSfx'
+
 defineProps<{
   chapters: { chapterId: string; chapterNo: number }[]
 }>()
 
+const activeId = ref('')
+
 function jump(chapterId: string) {
+  playTap()
+  activeId.value = chapterId
   const el = document.querySelector(`[data-chapter="${chapterId}"]`)
   if (!(el instanceof HTMLElement)) return
   el.scrollIntoView({ behavior: 'smooth', block: 'start' })
@@ -16,6 +23,7 @@ function jump(chapterId: string) {
       v-for="chapter in chapters"
       :key="chapter.chapterId"
       type="button"
+      :class="{ active: activeId === chapter.chapterId }"
       @click="jump(chapter.chapterId)"
     >
       {{ chapter.chapterNo }}
@@ -32,25 +40,32 @@ function jump(chapterId: string) {
   display: flex;
   gap: 7px;
   overflow-x: auto;
-  margin: 0 -2px;
-  padding: 8px 6px 10px;
-  border-radius: 22px;
-  background: rgba(255, 250, 238, 0.88);
-  backdrop-filter: blur(6px);
-  box-shadow: 0 4px 12px rgba(62, 42, 30, 0.08);
+  padding: 6px 8px;
+  border-radius: 18px;
+  background: rgba(255, 253, 248, 0.82);
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 6px 16px rgba(45, 76, 98, 0.08);
 }
 
 .chapter-jump button {
-  flex: 0 0 42px;
-  min-height: 42px;
-  border-radius: 14px;
-  background: linear-gradient(180deg, #fffdf8 0%, #f5e3c2 100%);
-  border: 2px solid #ffffff;
+  flex: 0 0 38px;
+  height: 38px;
+  border-radius: 12px;
+  background: #ffffff;
+  border: 1.5px solid #eee3ce;
   color: var(--ink);
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 800;
-  box-shadow: 0 4px 0 #d4ba90;
-  transition: transform 0.1s ease;
+  box-shadow: 0 2px 0 rgba(196, 174, 140, 0.45);
+  transition: transform 0.1s ease, background 0.14s ease, color 0.14s ease;
+}
+
+.chapter-jump button.active {
+  background: linear-gradient(180deg, #ffae42 0%, #f5821f 100%);
+  border-color: transparent;
+  color: #ffffff;
+  box-shadow: 0 2px 0 #c9620d;
 }
 
 .chapter-jump button:active {

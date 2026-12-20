@@ -6,6 +6,7 @@ import bigButton from '../components/bigButton.vue'
 import chapterLevelList from '../components/chapterLevelList.vue'
 import settingsButton from '../components/settingsButton.vue'
 import starBar from '../components/starBar.vue'
+import uiIcon from '../components/uiIcon.vue'
 import { tweenPulse, tweenShake } from '../composables/useMotion'
 import { isChapterStoryUnlocked, useProgress } from '../composables/useProgress'
 import { playNudge, playTap } from '../composables/useSfx'
@@ -218,9 +219,8 @@ onBeforeUnmount(() => {
 <template>
   <section class="screen island-lobby" :class="{ 'map-mode': !selectedChapterId }">
     <div class="sea-decor" aria-hidden="true">
-      <span class="foam f1" />
-      <span class="foam f2" />
-      <span class="foam f3" />
+      <span class="sea-glow g1" />
+      <span class="sea-glow g2" />
     </div>
 
     <header class="top-row">
@@ -234,7 +234,7 @@ onBeforeUnmount(() => {
           ← 地图
         </button>
         <button class="home-pill-btn" type="button" aria-label="回首页" @click="goHome">
-          🏠
+          <ui-icon name="home" :size="20" />
         </button>
       </div>
       <button v-else class="ghost-btn" type="button" @click="goHome">← 首页</button>
@@ -298,26 +298,19 @@ onBeforeUnmount(() => {
                 @click="openChapter(row, $event)"
               >
                 <span class="islet-aura" aria-hidden="true" />
-                <span class="signpost" aria-hidden="true">{{ row.order }}</span>
 
                 <span class="animal-wrap" aria-hidden="true">
                   <animal-avatar class="islet-animal" :animal-id="row.animalId" />
-                  <span v-if="!row.unlocked" class="cloud-veil">
-                    <span class="cloud-puff p1" />
-                    <span class="cloud-puff p2" />
-                  </span>
                 </span>
 
                 <span class="islet-land" aria-hidden="true" />
 
-                <span v-if="row.isNext" class="play-badge">▶ 现在玩</span>
-                <span v-else-if="!row.unlocked" class="clay-padlock" aria-hidden="true">
-                  <svg viewBox="0 0 32 36">
-                    <path d="M9 15v-4a7 7 0 0 1 14 0v4" fill="none" stroke="#B7A99A" stroke-width="4" stroke-linecap="round" />
-                    <rect x="4" y="14" width="24" height="19" rx="6" fill="#FFD34E" stroke="#C8880A" stroke-width="2" />
-                    <circle cx="16" cy="22" r="2.6" fill="#5A370C" />
-                    <path d="M16 24v4" stroke="#5A370C" stroke-width="2.6" stroke-linecap="round" />
-                  </svg>
+                <span v-if="row.isNext" class="play-badge">
+                  <ui-icon name="play" :size="12" />
+                  <span>现在玩</span>
+                </span>
+                <span v-else-if="!row.unlocked" class="lock-medallion" aria-hidden="true">
+                  <ui-icon name="lock" :size="18" />
                 </span>
 
                 <span class="islet-stars" aria-hidden="true">
@@ -329,9 +322,12 @@ onBeforeUnmount(() => {
                   >★</span>
                 </span>
 
-                <span class="wood-plaque">
-                  <b>{{ row.kidTitle }}</b>
-                  <small>{{ row.syllabusRange }}</small>
+                <span class="island-plaque">
+                  <span class="plaque-num">{{ row.order }}</span>
+                  <span class="plaque-copy">
+                    <b>{{ row.kidTitle }}</b>
+                    <small>{{ row.syllabusRange }}</small>
+                  </span>
                 </span>
               </button>
 
@@ -344,7 +340,10 @@ onBeforeUnmount(() => {
                 @click="openStory(row)"
               >
                 <img :src="storyBookIcon" alt="" class="story-icon" />
-                <span>{{ row.storyOpen ? '故事' : '🔒' }}</span>
+                <span v-if="row.storyOpen" class="story-tag">故事</span>
+                <span v-else class="story-lock" aria-hidden="true">
+                  <ui-icon name="lock" :size="13" />
+                </span>
               </button>
             </div>
           </div>
@@ -353,24 +352,27 @@ onBeforeUnmount(() => {
     </div>
 
     <div v-if="!selectedChapterId" class="sticky-footer">
-      <big-button class="start-btn" data-next-level-cta @click="goNext">▶ {{ startLabel }}</big-button>
+      <big-button class="start-btn" data-next-level-cta @click="goNext">
+        <ui-icon name="play" :size="18" />
+        <span>{{ startLabel }}</span>
+      </big-button>
     </div>
   </section>
 </template>
 
 <style scoped>
 .island-lobby {
-  gap: 8px;
+  gap: 10px;
   height: 100dvh;
   max-height: 100dvh;
   overflow: hidden;
-  padding-bottom: max(12px, env(safe-area-inset-bottom));
+  padding-bottom: max(14px, env(safe-area-inset-bottom));
 }
 
 .island-lobby.map-mode {
   background:
-    radial-gradient(ellipse 90% 24% at 50% 0%, #9ee6f6 0%, transparent 72%),
-    linear-gradient(180deg, #54c6dc 0%, #2eb5cb 48%, #229fb6 100%);
+    radial-gradient(ellipse 90% 24% at 50% 0%, #98e1f4 0%, transparent 72%),
+    linear-gradient(180deg, #5ec9de 0%, #3fb5cc 52%, #2c9fb8 100%);
 }
 
 .sea-decor {
@@ -381,28 +383,24 @@ onBeforeUnmount(() => {
   z-index: 0;
 }
 
-.foam {
+.sea-glow {
   position: absolute;
-  width: 180px;
-  height: 360px;
   border-radius: 50%;
-  border: 5px solid rgba(255, 255, 255, 0.34);
-  filter: blur(0.4px);
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0) 70%);
 }
 
-.foam.f1 {
+.sea-glow.g1 {
+  width: 300px;
+  height: 300px;
   left: -120px;
-  top: 16%;
+  top: 18%;
 }
 
-.foam.f2 {
-  right: -126px;
-  top: 42%;
-}
-
-.foam.f3 {
-  left: -116px;
-  bottom: 8%;
+.sea-glow.g2 {
+  width: 280px;
+  height: 280px;
+  right: -110px;
+  top: 54%;
 }
 
 .top-row,
@@ -423,27 +421,27 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 8px 14px;
-  border-radius: 24px;
-  background: rgba(255, 252, 244, 0.88);
-  border: 2px solid rgba(255, 255, 255, 0.94);
-  box-shadow: 0 6px 0 rgba(36, 98, 114, 0.16);
+  padding: 9px 14px;
+  border-radius: 22px;
+  background: rgba(255, 253, 248, 0.9);
+  border: 1.5px solid rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 10px 24px rgba(28, 76, 96, 0.1);
 }
 
 .mini-island-badge {
-  width: 52px;
-  height: 52px;
+  width: 48px;
+  height: 48px;
   flex-shrink: 0;
-  border-radius: 18px;
-  background: radial-gradient(circle at 50% 40%, #c4f3b6 0%, #7ad170 100%);
-  border: 2px solid #ffffff;
-  box-shadow: 0 3px 0 #4ea046;
+  border-radius: 16px;
+  background: linear-gradient(180deg, #dff8d2 0%, #b3e89c 100%);
+  border: 1.5px solid #ffffff;
+  box-shadow: 0 3px 8px rgba(72, 134, 62, 0.18);
   display: grid;
   place-items: center;
   padding: 3px;
 }
 
-.mini-island-badge img,
 .mini-island-badge .mini-buddy {
   width: 100%;
   height: 100%;
@@ -457,7 +455,7 @@ onBeforeUnmount(() => {
 
 .lobby-copy h1 {
   margin: 0;
-  font-size: 21px;
+  font-size: 19px;
   font-weight: 800;
   line-height: 1.15;
   color: var(--ink);
@@ -468,7 +466,7 @@ onBeforeUnmount(() => {
 
 .lobby-copy p {
   margin: 2px 0 0;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 650;
   color: var(--muted);
   white-space: nowrap;
@@ -480,14 +478,14 @@ onBeforeUnmount(() => {
   position: relative;
   z-index: 5;
   margin: 0 auto;
-  padding: 6px 16px;
+  padding: 6px 15px;
   border-radius: 999px;
-  background: #fff6d4;
-  border: 2px solid #ffffff;
-  color: #8c4c0a;
-  font-size: 14px;
+  background: #fff8dc;
+  border: 1.5px solid #ffffff;
+  color: #8a4e0c;
+  font-size: 13.5px;
   font-weight: 800;
-  box-shadow: 0 4px 0 rgba(164, 108, 22, 0.24);
+  box-shadow: 0 6px 16px rgba(134, 88, 22, 0.16);
 }
 
 .lobby-body {
@@ -500,7 +498,7 @@ onBeforeUnmount(() => {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  padding: 6px 4px 16px;
+  padding: 4px 2px 14px;
 }
 
 .lobby-body.lesson-open {
@@ -515,8 +513,8 @@ onBeforeUnmount(() => {
 .saga-ocean {
   display: flex;
   flex-direction: column;
-  gap: 26px;
-  padding: 14px 8px 28px;
+  gap: 28px;
+  padding: 12px 6px 28px;
 }
 
 .saga-stop {
@@ -527,20 +525,20 @@ onBeforeUnmount(() => {
 
 .saga-stop.left {
   justify-content: flex-start;
-  padding-left: 6%;
+  padding-left: 5%;
 }
 
 .saga-stop.right {
   justify-content: flex-end;
-  padding-right: 6%;
+  padding-right: 5%;
 }
 
 .stepping-stones {
   position: absolute;
-  bottom: -28px;
+  bottom: -26px;
   left: 50%;
   width: 90px;
-  height: 36px;
+  height: 34px;
   transform: translateX(-50%);
   pointer-events: none;
   z-index: 0;
@@ -548,27 +546,27 @@ onBeforeUnmount(() => {
 
 .stone {
   position: absolute;
-  width: 18px;
-  height: 12px;
+  width: 10px;
+  height: 10px;
   border-radius: 50%;
-  background: linear-gradient(180deg, #dfd2bc 0%, #b5a084 100%);
-  box-shadow: 0 3px 0 rgba(20, 82, 96, 0.35);
+  background: rgba(255, 255, 255, 0.62);
+  box-shadow: 0 2px 6px rgba(20, 82, 96, 0.18);
 }
 
-.saga-stop.left .stone.s1 { left: 10px; top: 2px; }
-.saga-stop.left .stone.s2 { left: 38px; top: 13px; }
-.saga-stop.left .stone.s3 { left: 66px; top: 24px; }
+.saga-stop.left .stone.s1 { left: 16px; top: 3px; }
+.saga-stop.left .stone.s2 { left: 42px; top: 14px; }
+.saga-stop.left .stone.s3 { left: 68px; top: 24px; }
 
-.saga-stop.right .stone.s1 { right: 10px; top: 2px; }
-.saga-stop.right .stone.s2 { right: 38px; top: 13px; }
-.saga-stop.right .stone.s3 { right: 66px; top: 24px; }
+.saga-stop.right .stone.s1 { right: 16px; top: 3px; }
+.saga-stop.right .stone.s2 { right: 42px; top: 14px; }
+.saga-stop.right .stone.s3 { right: 68px; top: 24px; }
 
 .islet-cluster {
   position: relative;
   z-index: 1;
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
 }
 
 .saga-stop.right .islet-cluster {
@@ -579,7 +577,7 @@ onBeforeUnmount(() => {
   position: relative;
   width: 214px;
   min-height: 164px;
-  padding: 8px 10px 10px;
+  padding: 8px 10px 8px;
   background: transparent;
   display: flex;
   flex-direction: column;
@@ -589,98 +587,74 @@ onBeforeUnmount(() => {
 }
 
 .islet-btn:active {
-  transform: translateY(4px) scale(0.98);
+  transform: translateY(3px) scale(0.98);
 }
 
 .islet-aura {
   position: absolute;
-  left: 6px;
-  right: 6px;
-  bottom: 20px;
-  height: 76px;
+  left: 10px;
+  right: 10px;
+  bottom: 24px;
+  height: 70px;
   border-radius: 50%;
-  border: 3px solid rgba(255, 255, 255, 0.45);
-  background: radial-gradient(ellipse at 50% 50%, rgba(190, 255, 255, 0.4) 0%, transparent 72%);
+  border: 2px solid rgba(255, 255, 255, 0.42);
+  background: radial-gradient(ellipse at 50% 50%, rgba(210, 255, 255, 0.36) 0%, transparent 72%);
   pointer-events: none;
 }
 
 .saga-stop.done .islet-aura {
-  border-color: #ffe270;
-  box-shadow: 0 0 20px rgba(255, 218, 76, 0.65);
+  border-color: rgba(255, 232, 128, 0.85);
+  box-shadow: 0 0 18px rgba(255, 218, 76, 0.48);
 }
 
 .saga-stop.next .islet-aura {
-  border: 4px solid #ffb347;
-  box-shadow: 0 0 24px rgba(255, 148, 46, 0.78);
-  animation: pulse 2s ease-in-out infinite;
+  border: 3px solid rgba(255, 214, 114, 0.95);
+  box-shadow: 0 0 24px rgba(255, 184, 68, 0.56);
+  animation: pulse 2.2s ease-in-out infinite;
 }
 
 .islet-land {
   position: absolute;
-  left: 14px;
-  right: 14px;
-  bottom: 26px;
-  height: 66px;
+  left: 18px;
+  right: 18px;
+  bottom: 30px;
+  height: 58px;
   border-radius: 50%;
-  background: radial-gradient(ellipse at 50% 35%, #95e26b 0%, #5cb844 70%, #489434 100%);
-  border-bottom: 10px solid #7c522b;
+  background: radial-gradient(ellipse at 50% 32%, #a5ea7f 0%, #6ac252 72%, #509e3c 100%);
+  border-bottom: 8px solid #d6b687;
   box-shadow:
-    inset 0 4px 0 rgba(255, 255, 255, 0.42),
-    0 8px 14px rgba(14, 72, 86, 0.34);
+    inset 0 3px 0 rgba(255, 255, 255, 0.48),
+    0 10px 18px rgba(14, 72, 86, 0.26);
   z-index: 1;
 }
 
 .saga-stop.sand .islet-land {
-  background: radial-gradient(ellipse at 50% 35%, #ffeaa0 0%, #f1c86a 72%, #d9a748 100%);
+  background: radial-gradient(ellipse at 50% 32%, #ffefb5 0%, #f2cd72 72%, #d8ad4d 100%);
 }
 
 .saga-stop.jungle .islet-land {
-  background: radial-gradient(ellipse at 50% 35%, #7ed976 0%, #3ca258 72%, #2c7e44 100%);
+  background: radial-gradient(ellipse at 50% 32%, #8be082 0%, #48ab62 72%, #33864b 100%);
 }
 
 .saga-stop.orchard .islet-land {
-  background: radial-gradient(ellipse at 50% 35%, #b5ea74 0%, #76bf44 72%, #59982e 100%);
+  background: radial-gradient(ellipse at 50% 32%, #beee82 0%, #7fc54e 72%, #609e35 100%);
 }
 
 .saga-stop.berry .islet-land {
-  background: radial-gradient(ellipse at 50% 35%, #9ee493 0%, #5bb66d 72%, #428f52 100%);
+  background: radial-gradient(ellipse at 50% 32%, #a9e99f 0%, #63bd75 72%, #489558 100%);
 }
 
-.signpost {
-  position: absolute;
-  left: 22px;
-  bottom: 66px;
-  z-index: 3;
-  min-width: 34px;
-  height: 30px;
-  padding: 0 8px;
-  border-radius: 10px;
-  background: linear-gradient(180deg, #b97a42 0%, #8e5424 100%);
-  border: 2px solid #e0ad78;
-  color: #fffdf7;
-  font-size: 16px;
-  font-weight: 800;
-  display: grid;
-  place-items: center;
-  box-shadow: 0 4px 0 #5d3312;
-}
-
-.signpost::after {
-  content: '';
-  position: absolute;
-  bottom: -10px;
-  width: 7px;
-  height: 10px;
-  background: #6f3f18;
-  border-radius: 2px;
+.saga-stop.locked .islet-land {
+  filter: saturate(0.55) brightness(0.95);
+  opacity: 0.85;
 }
 
 .animal-wrap {
   position: relative;
   z-index: 2;
-  width: 92px;
-  height: 92px;
-  margin-bottom: 18px;
+  width: 90px;
+  height: 90px;
+  margin-bottom: 14px;
   display: grid;
   place-items: center;
 }
@@ -689,130 +663,135 @@ onBeforeUnmount(() => {
   width: 100%;
   height: 100%;
   object-fit: contain;
-  filter: drop-shadow(0 6px 8px rgba(34, 24, 12, 0.28));
+  filter: drop-shadow(0 8px 10px rgba(24, 62, 74, 0.24));
 }
 
 .saga-stop.locked .islet-animal {
-  filter: saturate(0.35) brightness(0.92) opacity(0.7);
-}
-
-.cloud-veil {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-
-.cloud-puff {
-  position: absolute;
-  border-radius: 999px;
-  background: linear-gradient(180deg, #ffffff 0%, #e7f3f9 100%);
-  box-shadow:
-    inset 0 -3px 0 #c9dfec,
-    0 5px 10px rgba(24, 70, 92, 0.18);
-}
-
-.cloud-puff.p1 {
-  width: 66px;
-  height: 34px;
-  left: -8px;
-  bottom: 8px;
-}
-
-.cloud-puff.p2 {
-  width: 62px;
-  height: 32px;
-  right: -8px;
-  bottom: 14px;
+  filter: saturate(0.28) brightness(0.96) opacity(0.68);
 }
 
 .play-badge {
   position: absolute;
-  top: 6px;
-  right: 12px;
+  top: 4px;
+  right: 10px;
   z-index: 4;
-  padding: 5px 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 11px;
   border-radius: 999px;
-  background: linear-gradient(180deg, #ffd46b 0%, #ff8224 100%);
-  border: 2px solid #ffffff;
+  background: linear-gradient(180deg, #ffae42 0%, #f5821f 100%);
+  border: 1.5px solid #ffffff;
   color: #ffffff;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 800;
-  text-shadow: 0 1px 0 rgba(146, 52, 4, 0.55);
-  box-shadow: 0 4px 0 #bd4a06;
-  animation: floaty 2s ease-in-out infinite;
+  box-shadow: 0 4px 12px rgba(176, 82, 10, 0.32);
+  animation: floaty 2.2s ease-in-out infinite;
 }
 
-.clay-padlock {
+.lock-medallion {
   position: absolute;
-  right: 16px;
-  bottom: 42px;
+  right: 18px;
+  bottom: 52px;
   z-index: 4;
   width: 34px;
-  height: 38px;
-  filter: drop-shadow(0 4px 5px rgba(42, 28, 12, 0.3));
+  height: 34px;
+  border-radius: 50%;
+  background: rgba(255, 253, 248, 0.94);
+  border: 1.5px solid #ffffff;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 4px 10px rgba(24, 66, 84, 0.2);
 }
 
 .islet-stars {
   position: relative;
   z-index: 3;
   display: inline-flex;
-  gap: 4px;
-  padding: 2px 10px;
+  gap: 3px;
+  padding: 2px 9px;
   border-radius: 999px;
-  background: rgba(68, 42, 18, 0.45);
-  margin-bottom: 4px;
+  background: rgba(24, 68, 84, 0.34);
+  backdrop-filter: blur(4px);
+  margin-bottom: 5px;
 }
 
 .mini-star {
-  font-size: 15px;
+  font-size: 13px;
   line-height: 1;
-  color: rgba(255, 255, 255, 0.35);
+  color: rgba(255, 255, 255, 0.42);
 }
 
 .mini-star.on {
   color: #ffd84a;
-  text-shadow: 0 1px 4px rgba(255, 196, 18, 0.7);
 }
 
-.wood-plaque {
+.island-plaque {
   position: relative;
   z-index: 3;
-  min-width: 148px;
-  padding: 4px 12px 5px;
-  border-radius: 14px;
-  background: linear-gradient(180deg, #a96d38 0%, #7f4c20 100%);
-  border: 2px solid #d7a16d;
-  box-shadow: 0 4px 0 #532e10;
-  color: #fffdf7;
+  min-width: 156px;
+  padding: 5px 12px 5px 7px;
+  border-radius: 18px;
+  background: rgba(255, 253, 248, 0.95);
+  border: 1.5px solid #ffffff;
+  box-shadow:
+    0 4px 0 rgba(28, 96, 114, 0.22),
+    0 10px 20px rgba(18, 68, 84, 0.16);
+  color: var(--ink);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.plaque-num {
+  width: 28px;
+  height: 28px;
+  border-radius: 10px;
+  background: linear-gradient(180deg, #ffae42 0%, #f5821f 100%);
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 800;
   display: grid;
-  justify-items: center;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.saga-stop.locked .plaque-num {
+  background: #dfd6c7;
+  color: #7d6d5c;
+}
+
+.plaque-copy {
+  display: grid;
+  text-align: left;
   line-height: 1.15;
 }
 
-.wood-plaque b {
-  font-size: 15px;
+.plaque-copy b {
+  font-size: 14px;
   font-weight: 800;
 }
 
-.wood-plaque small {
+.plaque-copy small {
   font-size: 11px;
   font-weight: 700;
-  color: #ffe5c2;
+  color: var(--muted);
 }
 
 .story-chip {
-  width: 62px;
-  height: 62px;
-  padding: 6px 4px 4px;
-  border-radius: 22px;
-  background: linear-gradient(180deg, #fffdf8 0%, #f6e6c7 100%);
-  border: 2px solid #ffffff;
+  position: relative;
+  width: 58px;
+  height: 58px;
+  padding: 5px;
+  border-radius: 20px;
+  background: rgba(255, 253, 248, 0.94);
+  border: 1.5px solid #ffffff;
   color: var(--ink);
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 800;
   box-shadow:
-    0 5px 0 #cdb286,
-    0 8px 16px rgba(18, 68, 84, 0.2);
+    0 4px 0 rgba(28, 96, 114, 0.2),
+    0 10px 18px rgba(18, 68, 84, 0.14);
   display: grid;
   justify-items: center;
   align-content: center;
@@ -820,26 +799,43 @@ onBeforeUnmount(() => {
 }
 
 .story-chip:active {
-  transform: translateY(3px);
+  transform: translateY(2px);
 }
 
 .story-icon {
-  width: 34px;
-  height: 34px;
+  width: 30px;
+  height: 30px;
   object-fit: contain;
 }
 
+.story-tag {
+  line-height: 1;
+}
+
+.story-lock {
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #fffdf8;
+  border: 1.5px solid #ffffff;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 2px 6px rgba(24, 66, 84, 0.16);
+}
+
 .story-chip.locked {
-  background: rgba(235, 244, 248, 0.75);
-  box-shadow: 0 4px 0 rgba(36, 90, 106, 0.22);
+  background: rgba(255, 253, 248, 0.62);
 }
 
 .story-chip.locked .story-icon {
-  filter: grayscale(0.85) opacity(0.5);
+  filter: grayscale(0.65) opacity(0.55);
 }
 
 .sticky-footer {
-  padding-top: 4px;
+  padding-top: 2px;
 }
 
 @media (min-width: 640px) {
@@ -853,12 +849,12 @@ onBeforeUnmount(() => {
 
   .islet-btn {
     width: 248px;
-    min-height: 180px;
+    min-height: 176px;
   }
 
   .animal-wrap {
-    width: 106px;
-    height: 106px;
+    width: 102px;
+    height: 102px;
   }
 }
 </style>

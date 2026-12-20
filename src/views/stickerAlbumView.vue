@@ -129,20 +129,17 @@ onUnmounted(() => {
 }
 
 .notebook {
-  background: linear-gradient(180deg, #fffdf7 0%, #f9edd4 100%);
-  border: 3px solid #ffffff;
-  border-radius: 30px;
-  padding: 14px 12px 18px;
-  box-shadow:
-    inset 0 3px 0 #ffffff,
-    0 10px 0 rgba(168, 128, 76, 0.22),
-    0 16px 28px rgba(62, 42, 30, 0.1);
+  background: rgba(255, 253, 248, 0.9);
+  border: 1.5px solid rgba(255, 255, 255, 0.96);
+  border-radius: 26px;
+  padding: 14px 12px 16px;
+  box-shadow: 0 12px 26px rgba(42, 74, 96, 0.08);
 }
 
 .grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 12px 10px;
+  gap: 11px 10px;
 }
 
 @media (min-width: 600px) {
@@ -152,14 +149,14 @@ onUnmounted(() => {
 }
 
 .slot {
-  min-height: 128px;
-  padding: 10px 6px 10px;
-  border-radius: 24px;
-  background: linear-gradient(180deg, #ffffff 0%, #fff7e6 100%);
-  border: 2px solid #ffffff;
+  min-height: 124px;
+  padding: 10px 6px;
+  border-radius: 22px;
+  background: #ffffff;
+  border: 1.5px solid #f2e8d4;
   box-shadow:
-    0 6px 0 #dec69d,
-    0 10px 16px rgba(62, 42, 30, 0.08);
+    0 3px 0 rgba(188, 165, 128, 0.34),
+    0 8px 16px rgba(42, 74, 96, 0.06);
   display: grid;
   justify-items: center;
   align-content: center;
@@ -168,12 +165,12 @@ onUnmounted(() => {
 }
 
 .slot:active {
-  transform: translateY(3px);
+  transform: translateY(2px);
 }
 
 .medallion {
-  width: 72px;
-  height: 72px;
+  width: 68px;
+  height: 68px;
   display: grid;
   place-items: center;
 }
@@ -182,25 +179,23 @@ onUnmounted(() => {
   border-radius: 50%;
   padding: 9px;
   background: radial-gradient(circle at 35% 30%, #fff7d6 0%, #f5d076 72%, #d4982a 100%);
-  border: 3px solid #e7b243;
-  box-shadow:
-    inset 0 2px 0 rgba(255, 255, 255, 0.78),
-    0 4px 0 rgba(166, 108, 16, 0.35);
+  border: 2.5px solid #e7b243;
+  box-shadow: 0 3px 8px rgba(166, 108, 16, 0.24);
 }
 
 .medallion img {
   width: 100%;
   height: 100%;
   object-fit: contain;
-  filter: drop-shadow(0 3px 5px rgba(62, 42, 30, 0.18));
+  filter: drop-shadow(0 3px 5px rgba(62, 42, 30, 0.16));
 }
 
 .fallback-emoji {
-  font-size: 38px;
+  font-size: 36px;
 }
 
 .label {
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 750;
   color: var(--ink);
   line-height: 1.2;
@@ -208,25 +203,25 @@ onUnmounted(() => {
 }
 
 .mystery {
-  min-width: 28px;
-  min-height: 24px;
-  padding: 0 8px;
+  width: 26px;
+  height: 26px;
   display: grid;
   place-items: center;
-  border-radius: 999px;
-  background: #dfd1b8;
-  color: #7d6449;
-  font-size: 15px;
+  border-radius: 50%;
+  background: rgba(255, 253, 248, 0.92);
+  border: 1.5px solid #e6dcc8;
+  color: #9e8a72;
+  font-size: 13px;
   font-weight: 800;
 }
 
 .slot.locked {
-  background: #eadbc2;
-  border-color: rgba(255, 255, 255, 0.45);
-  box-shadow: inset 0 3px 6px rgba(112, 76, 36, 0.16);
+  background: rgba(255, 253, 248, 0.65);
+  border: 2px dashed rgba(176, 156, 126, 0.44);
+  box-shadow: none;
 }
 
 .slot.locked .medallion {
-  filter: brightness(0.18) sepia(0.5) opacity(0.22);
+  filter: grayscale(1) brightness(0.6) opacity(0.18);
 }
 </style>

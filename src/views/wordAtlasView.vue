@@ -170,29 +170,28 @@ onUnmounted(() => {
 .card-btn {
   min-height: 146px;
   min-width: 0;
-  padding: 10px 8px 12px;
-  border-radius: 26px;
-  background: linear-gradient(180deg, #fffdf9 0%, #faecd0 100%);
-  border: 3px solid #ffffff;
+  padding: 12px 10px 12px;
+  border-radius: 24px;
+  background: rgba(255, 253, 248, 0.96);
+  border: 1.5px solid #ffffff;
   box-shadow:
-    inset 0 3px 0 #ffffff,
-    0 7px 0 #d5bc92,
-    0 12px 18px rgba(62, 42, 30, 0.08);
+    0 4px 0 rgba(188, 165, 128, 0.34),
+    0 12px 22px rgba(42, 74, 96, 0.08);
   display: grid;
   justify-items: center;
   align-content: center;
-  gap: 4px;
+  gap: 8px;
   transition: transform 0.12s ease;
 }
 
 .card-btn:active {
-  transform: translateY(3px);
+  transform: translateY(2px);
 }
 
 .pic {
   width: 100%;
   aspect-ratio: 4 / 3;
-  max-height: 112px;
+  max-height: 94px;
   height: auto;
   font-size: 48px;
   line-height: 1;
@@ -210,9 +209,9 @@ onUnmounted(() => {
 }
 
 .word {
-  font-size: 21px;
+  font-size: 20px;
   font-weight: 800;
-  letter-spacing: 0.02em;
+  letter-spacing: 0.015em;
   color: var(--ink);
 }
 
@@ -223,9 +222,9 @@ onUnmounted(() => {
   max-width: 100%;
   padding: 2px 9px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.78);
-  border: 1.5px solid #edd9b4;
-  font-size: 13px;
+  background: #f6efe1;
+  border: 1px solid #eadcc2;
+  font-size: 12.5px;
   line-height: 1.2;
   font-weight: 750;
   color: var(--muted);
@@ -238,25 +237,25 @@ onUnmounted(() => {
 }
 
 .mystery {
-  min-width: 28px;
-  min-height: 26px;
-  padding: 0 8px;
+  width: 28px;
+  height: 28px;
   display: grid;
   place-items: center;
-  border-radius: 999px;
-  background: #dfd1b8;
-  color: #7d6449;
-  font-size: 16px;
+  border-radius: 50%;
+  background: rgba(255, 253, 248, 0.92);
+  border: 1.5px solid #e6dcc8;
+  color: #9e8a72;
+  font-size: 14px;
   font-weight: 800;
 }
 
 .locked {
-  background: #eadbc2;
-  border-color: rgba(255, 255, 255, 0.45);
-  box-shadow: inset 0 3px 6px rgba(112, 76, 36, 0.16);
+  background: rgba(255, 253, 248, 0.68);
+  border: 2px dashed rgba(176, 156, 126, 0.48);
+  box-shadow: 0 6px 14px rgba(42, 74, 96, 0.05);
 }
 
 .locked .pic {
-  filter: brightness(0.18) sepia(0.45) opacity(0.24);
+  filter: grayscale(1) brightness(0.62) opacity(0.18);
 }
 </style>

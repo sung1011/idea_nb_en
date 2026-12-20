@@ -6,6 +6,7 @@ import { stopSpeech } from '../composables/useSpeech'
 import slowSpeechPill from './slowSpeechPill.vue'
 import starBar from './starBar.vue'
 import todayStarBar from './todayStarBar.vue'
+import uiIcon from './uiIcon.vue'
 
 const router = useRouter()
 const { isPractice, fromHome, backPath, backLabel, levelSelectPath } = usePlayMode()
@@ -41,7 +42,7 @@ function goLevels() {
         title="本岛选关"
         @click="goLevels"
       >
-        🗺️
+        <ui-icon name="map" :size="20" />
       </button>
       <button
         v-else
@@ -51,7 +52,7 @@ function goLevels() {
         title="回首页"
         @click="goHome"
       >
-        🏠
+        <ui-icon name="home" :size="20" />
       </button>
     </div>
     <div class="top-right-group">
@@ -66,6 +67,6 @@ function goLevels() {
 .top-right-group {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
 }
 </style>

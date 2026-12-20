@@ -78,14 +78,12 @@ function switchTab(key: CollectionTabKey, path: string) {
 .collection-tabs {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
-  padding: 6px;
-  border-radius: 24px;
-  background: rgba(255, 250, 238, 0.84);
-  border: 2px solid rgba(255, 255, 255, 0.92);
-  box-shadow:
-    inset 0 2px 4px rgba(132, 96, 48, 0.08),
-    0 5px 0 rgba(164, 122, 68, 0.16);
+  gap: 6px;
+  padding: 5px;
+  border-radius: 20px;
+  background: rgba(255, 253, 248, 0.88);
+  border: 1.5px solid rgba(255, 255, 255, 0.96);
+  box-shadow: 0 8px 20px rgba(42, 74, 96, 0.08);
 }
 
 .col-tab {
@@ -93,40 +91,38 @@ function switchTab(key: CollectionTabKey, path: string) {
   align-items: center;
   justify-content: center;
   gap: 7px;
-  min-height: 54px;
-  padding: 6px 8px;
-  border-radius: 18px;
+  min-height: 48px;
+  padding: 5px 6px;
+  border-radius: 15px;
   background: transparent;
   color: var(--muted);
   transition: transform 0.12s ease, background 0.15s ease, box-shadow 0.15s ease;
 }
 
 .col-tab:active {
-  transform: translateY(2px);
+  transform: translateY(1px);
 }
 
 .col-tab.active {
-  border: 2px solid #ffffff;
+  border: 1.5px solid rgba(255, 255, 255, 0.92);
   color: var(--ink);
 }
 
 .col-tab.words.active {
-  background: linear-gradient(180deg, #ffba9f 0%, #f58665 100%);
-  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.55), 0 4px 0 #c45232;
+  background: linear-gradient(180deg, #ff9f7f 0%, #f07654 100%);
+  box-shadow: 0 3px 0 #c65334;
   color: #ffffff;
-  text-shadow: 0 1px 0 rgba(132, 36, 12, 0.4);
 }
 
 .col-tab.sentences.active {
-  background: linear-gradient(180deg, #c5affc 0%, #9979ee 100%);
-  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.55), 0 4px 0 #6a48c4;
+  background: linear-gradient(180deg, #a792f8 0%, #8368ea 100%);
+  box-shadow: 0 3px 0 #5e44be;
   color: #ffffff;
-  text-shadow: 0 1px 0 rgba(68, 36, 140, 0.4);
 }
 
 .col-tab.stickers.active {
-  background: linear-gradient(180deg, #ffea8a 0%, #f8c93f 100%);
-  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.65), 0 4px 0 #c79312;
+  background: linear-gradient(180deg, #ffe27a 0%, #f5be35 100%);
+  box-shadow: 0 3px 0 #c58d10;
   color: #543804;
 }
 

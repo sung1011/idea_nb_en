@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import starBar from '../components/starBar.vue'
+import uiIcon from '../components/uiIcon.vue'
 import { playTap } from '../composables/useSfx'
 import { chapterKidTitle } from '../data/chapters'
 import {
@@ -97,7 +98,7 @@ function openPlay(path: string, levelId?: string) {
           aria-label="回首页"
           @click="router.push('/')"
         >
-          🏠
+          <ui-icon name="home" :size="20" />
         </button>
       </div>
       <star-bar />

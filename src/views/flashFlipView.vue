@@ -262,7 +262,22 @@ onUnmounted(() => {
         @keydown.space.prevent="replayStudy"
       >
         <div v-if="!revealed" class="face back" aria-hidden="true">
-          <span>⭐</span>
+          <svg class="back-star-svg" viewBox="0 0 64 64" aria-hidden="true">
+            <defs>
+              <linearGradient id="flashBackStar" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#FFF9C4" />
+                <stop offset="50%" stop-color="#FFD43B" />
+                <stop offset="100%" stop-color="#F59E0B" />
+              </linearGradient>
+            </defs>
+            <path
+              d="M32 6c2 0 3.8 1.2 4.7 3l5.1 10.6 11.7 1.7c2.1.3 3.8 1.8 4.5 3.9.6 2 0 4.3-1.5 5.8l-8.4 8.2 2 11.7c.4 2.1-.5 4.3-2.3 5.5-1.7 1.3-4.1 1.4-6 .4L32 51.4l-10.3 5.4c-1.9 1-4.3.9-6-.4-1.8-1.2-2.7-3.4-2.3-5.5l2-11.7-8.4-8.2c-1.5-1.5-2.1-3.8-1.5-5.8.7-2.1 2.4-3.6 4.5-3.9l11.7-1.7L27.3 9c.9-1.8 2.7-3 4.7-3Z"
+              fill="url(#flashBackStar)"
+              stroke="#D97706"
+              stroke-width="2.6"
+              stroke-linejoin="round"
+            />
+          </svg>
         </div>
         <div v-else class="face front">
           <word-pic :word="studyFace.word" :size="140" />
@@ -342,49 +357,70 @@ onUnmounted(() => {
 }
 
 .gate-tag {
-  margin: 8px 0 0;
-  font-weight: 700;
-  color: #7c3aed;
+  margin: 6px 0 4px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(255, 253, 248, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.95);
+  font-size: 13px;
+  font-weight: 800;
+  color: #6b52c9;
+  box-shadow: 0 4px 12px rgba(45, 76, 98, 0.08);
 }
 
 .replay-hint {
   margin: 4px 0 0;
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 650;
-  color: #7c3aed;
+  color: #6b52c9;
 }
 
 .study {
   display: grid;
   gap: 12px;
-  margin-top: 8px;
+  margin-top: 6px;
 }
 
 .flash-card {
+  position: relative;
   width: 100%;
-  min-height: 244px;
-  padding: 18px 18px 16px;
+  min-height: 252px;
+  padding: 20px;
   cursor: pointer;
-  border-radius: 34px;
-  background: linear-gradient(180deg, #ffe999 0%, #f7c948 100%);
-  border: 4px solid #ffffff;
+  border-radius: 30px;
+  background:
+    radial-gradient(circle at 30% 20%, #fff6c9 0%, #ffe07d 56%, #f8c646 100%);
+  border: 2px solid #ffffff;
   color: inherit;
   box-shadow:
-    inset 0 3px 0 rgba(255, 255, 255, 0.75),
-    0 10px 0 #c99318,
-    0 18px 28px rgba(62, 42, 30, 0.14);
+    inset 0 0 0 8px rgba(255, 255, 255, 0.28),
+    0 6px 0 rgba(204, 148, 22, 0.65),
+    0 18px 34px rgba(176, 122, 18, 0.22);
   display: grid;
   place-items: center;
   perspective: 900px;
   transform-style: preserve-3d;
 }
 
+.flash-card::before {
+  content: '';
+  position: absolute;
+  inset: 14px;
+  border-radius: 20px;
+  border: 2px dashed rgba(255, 255, 255, 0.68);
+  pointer-events: none;
+}
+
 .flash-card.open {
-  background: linear-gradient(180deg, #fffdf9 0%, #faecd0 100%);
+  background: rgba(255, 253, 248, 0.98);
   box-shadow:
-    inset 0 3px 0 #ffffff,
-    0 10px 0 #d5bc92,
-    0 18px 28px rgba(62, 42, 30, 0.12);
+    inset 0 1px 0 #ffffff,
+    0 6px 0 rgba(188, 165, 128, 0.42),
+    0 18px 34px rgba(42, 74, 96, 0.12);
+}
+
+.flash-card.open::before {
+  border-color: rgba(226, 210, 180, 0.55);
 }
 
 .face {
@@ -398,9 +434,10 @@ onUnmounted(() => {
   height: 168px;
 }
 
-.face.back span {
-  font-size: 76px;
-  filter: drop-shadow(0 4px 0 rgba(164, 106, 8, 0.3));
+.back-star-svg {
+  width: 84px;
+  height: 84px;
+  filter: drop-shadow(0 8px 14px rgba(180, 114, 12, 0.28));
 }
 
 .name {

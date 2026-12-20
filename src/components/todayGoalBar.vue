@@ -4,10 +4,8 @@ import { useRouter } from 'vue-router'
 import { useProgress } from '../composables/useProgress'
 import { playTap } from '../composables/useSfx'
 import { chapterKidTitle, getChapterNumber, getLesson } from '../data/chapters'
-import {
-  comingSoonCopy,
-  nextLevelCtaCopy,
-} from '../data/todayTasks'
+import { comingSoonCopy, nextLevelCtaCopy } from '../data/todayTasks'
+import uiIcon from './uiIcon.vue'
 import wordPic from './wordPic.vue'
 
 const router = useRouter()
@@ -80,17 +78,18 @@ function goIsland() {
   <div class="goal-wrap" :class="{ done }" data-chapter-goal-bar aria-live="polite">
     <div class="goal-card">
       <div class="goal-head">
-        <span class="chapter-text">🏝️ {{ badgeLine }}</span>
+        <span class="chapter-text">{{ badgeLine }}</span>
         <button type="button" class="map-btn" data-home-map-btn @click="goIsland">
-          🗺️ 选岛地图
+          <ui-icon name="map" :size="16" />
+          <span>选岛地图</span>
         </button>
       </div>
 
       <div class="goal-tray">
         <div v-if="previewWord" class="word-preview" :title="previewWord">
-          <word-pic :word="previewWord" :size="52" />
+          <word-pic :word="previewWord" :size="48" />
         </div>
-        <div class="pips-grid" :aria-label="`本课进度 ${clearedPips} / ${totalPips}`">
+        <div class="pips-row" :aria-label="`本课进度 ${clearedPips} / ${totalPips}`">
           <span
             v-for="pip in starPips"
             :key="pip.index"
@@ -101,12 +100,12 @@ function goIsland() {
             <svg class="pip-star" viewBox="0 0 36 36">
               <defs>
                 <linearGradient :id="`goalHalf-${pip.index}`" x1="0" y1="0" x2="1" y2="0">
-                  <stop offset="50%" stop-color="#FFC928" />
-                  <stop offset="50%" stop-color="#CBB28C" />
+                  <stop offset="50%" stop-color="#FFCA2C" />
+                  <stop offset="50%" stop-color="#D7C5A8" />
                 </linearGradient>
               </defs>
               <path
-                d="M18 3c1.2 0 2.3.7 2.8 1.8l2.9 6.1 6.7 1c1.2.2 2.2 1 2.6 2.2.3 1.2 0 2.5-.9 3.3l-4.8 4.7 1.1 6.7c.2 1.2-.3 2.5-1.3 3.2-1 .7-2.3.8-3.4.2L18 29.1l-5.7 3.1c-1.1.6-2.4.5-3.4-.2-1-.7-1.5-2-1.3-3.2l1.1-6.7-4.8-4.7c-.9-.8-1.2-2.1-.9-3.3.4-1.2 1.4-2 2.6-2.2l6.7-1L15.2 4.8C15.7 3.7 16.8 3 18 3z"
+                d="M18 3.5c1.1 0 2.2.7 2.7 1.7l2.8 5.9 6.5 1c1.2.2 2.1 1 2.5 2.1.4 1.1 0 2.4-.8 3.2l-4.7 4.6 1.1 6.5c.2 1.2-.3 2.4-1.3 3.1-1 .7-2.2.8-3.3.2L18 28.8l-5.5 3c-1.1.6-2.3.5-3.3-.2-1-.7-1.5-1.9-1.3-3.1l1.1-6.5-4.7-4.6c-.8-.8-1.2-2.1-.8-3.2.4-1.1 1.3-1.9 2.5-2.1l6.5-1 2.8-5.9c.5-1 1.6-1.7 2.7-1.7z"
                 :fill="pip.state === 'active' ? `url(#goalHalf-${pip.index})` : undefined"
               />
             </svg>
@@ -116,8 +115,9 @@ function goIsland() {
     </div>
 
     <button class="goal-cta" type="button" data-next-level-cta @click="goNext">
-      <span class="cta-shine" aria-hidden="true" />
-      <span class="cta-play" aria-hidden="true">▶</span>
+      <span class="cta-play" aria-hidden="true">
+        <ui-icon name="play" :size="18" />
+      </span>
       <span class="cta-text">{{ ctaLabel }}</span>
     </button>
   </div>
@@ -127,26 +127,25 @@ function goIsland() {
 .goal-wrap {
   width: 100%;
   display: grid;
-  gap: 12px;
+  gap: 10px;
 }
 
 .goal-card {
   width: 100%;
-  padding: 12px 14px 14px;
-  border-radius: 30px;
-  background: linear-gradient(180deg, #fffef9 0%, #faedd4 100%);
-  border: 3px solid #ffffff;
+  padding: 12px 14px;
+  border-radius: 26px;
+  background: rgba(255, 253, 248, 0.95);
+  border: 1.5px solid rgba(255, 255, 255, 0.96);
   box-shadow:
-    inset 0 3px 0 #ffffff,
-    inset 0 -3px 0 rgba(206, 176, 128, 0.38),
-    0 9px 0 rgba(154, 112, 58, 0.22),
-    0 16px 26px rgba(32, 74, 92, 0.14);
+    inset 0 1px 0 #ffffff,
+    0 5px 0 rgba(34, 96, 114, 0.16),
+    0 14px 28px rgba(20, 68, 86, 0.16);
   display: grid;
   gap: 10px;
 }
 
 .goal-wrap.done .goal-card {
-  background: linear-gradient(180deg, #f3fff7 0%, #dcf7e6 100%);
+  background: linear-gradient(180deg, #f4fff7 0%, #e1f8e8 100%);
 }
 
 .goal-head {
@@ -157,7 +156,7 @@ function goIsland() {
 }
 
 .chapter-text {
-  color: #5c3a19;
+  color: var(--ink);
   font-size: 14px;
   font-weight: 800;
   white-space: nowrap;
@@ -166,161 +165,132 @@ function goIsland() {
 }
 
 .map-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   flex-shrink: 0;
-  min-height: 36px;
-  padding: 5px 12px;
+  min-height: 34px;
+  padding: 4px 11px;
   border-radius: 999px;
-  background: linear-gradient(180deg, #ffffff 0%, #f5e6c8 100%);
-  border: 2px solid #ffffff;
-  color: #6b4114;
-  font-size: 13px;
+  background: #f5efe2;
+  border: 1px solid #e6d8be;
+  color: #5c3a19;
+  font-size: 12.5px;
   font-weight: 800;
-  box-shadow: 0 3px 0 #cfa972;
-  transition: transform 0.12s ease;
+  transition: transform 0.12s ease, background 0.14s ease;
 }
 
 .map-btn:active {
-  transform: translateY(2px);
+  transform: translateY(1px);
+  background: #ece2cf;
 }
 
 .goal-tray {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 10px 12px;
-  border-radius: 22px;
-  background: #ead8b8;
-  box-shadow:
-    inset 0 4px 8px rgba(114, 76, 34, 0.2),
-    0 2px 0 rgba(255, 255, 255, 0.85);
+  padding: 8px 10px;
+  border-radius: 20px;
+  background: #f6efe1;
+  box-shadow: inset 0 2px 5px rgba(132, 98, 54, 0.1);
 }
 
 .word-preview {
-  width: 64px;
-  height: 64px;
+  width: 54px;
+  height: 54px;
   flex-shrink: 0;
-  border-radius: 18px;
-  background: linear-gradient(180deg, #ffffff 0%, #fff6e3 100%);
-  border: 2px solid #ffffff;
-  box-shadow: 0 4px 0 #cbb086;
+  border-radius: 16px;
+  background: #ffffff;
+  border: 1.5px solid rgba(255, 255, 255, 0.96);
+  box-shadow: 0 3px 10px rgba(132, 98, 54, 0.12);
   display: grid;
   place-items: center;
 }
 
-.pips-grid {
+.pips-row {
   flex: 1;
-  display: flex;
-  flex-wrap: wrap;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
   align-items: center;
-  justify-content: center;
-  gap: 7px;
 }
 
 .pip-slot {
-  width: 36px;
-  height: 36px;
+  aspect-ratio: 1;
+  width: 100%;
+  max-width: 34px;
+  justify-self: center;
   border-radius: 50%;
-  background: rgba(128, 86, 40, 0.16);
-  box-shadow:
-    inset 0 3px 5px rgba(92, 58, 22, 0.28),
-    0 1px 0 rgba(255, 255, 255, 0.65);
+  background: rgba(154, 122, 80, 0.13);
   display: grid;
   place-items: center;
 }
 
 .pip-star {
-  width: 25px;
-  height: 25px;
-  fill: #cbb28c;
-  stroke: #b0956d;
-  stroke-width: 1.6;
-  stroke-linejoin: round;
+  width: 72%;
+  height: 72%;
+  fill: #d7c5a8;
 }
 
 .pip-slot.lit {
-  background: radial-gradient(circle at 50% 35%, #fff8cf 0%, #ffe074 100%);
-  box-shadow:
-    inset 0 2px 0 #ffffff,
-    0 3px 0 #d48c08,
-    0 0 10px rgba(255, 206, 56, 0.5);
+  background: linear-gradient(180deg, #fff6c2 0%, #ffe070 100%);
+  box-shadow: 0 2px 6px rgba(226, 152, 16, 0.25);
 }
 
 .pip-slot.lit .pip-star {
-  fill: #ffc928;
-  stroke: #b56d04;
+  fill: #f59e0b;
 }
 
 .pip-slot.active {
-  background: radial-gradient(circle at 50% 35%, #fffdf0 0%, #ffecb0 100%);
-  box-shadow:
-    0 0 0 4px rgba(255, 184, 36, 0.35),
-    0 3px 0 #cfa034;
-  animation: pulse 2.2s ease-in-out infinite;
-}
-
-.pip-slot.active .pip-star {
-  stroke: #b56d04;
+  background: #fff9dc;
+  box-shadow: 0 0 0 2px #ffb830;
 }
 
 .goal-cta {
   position: relative;
   width: 100%;
-  min-height: 70px;
-  padding: 0 22px;
-  border-radius: 999px;
-  background: linear-gradient(180deg, #ffd978 0%, #ffa230 52%, #f27d12 100%);
-  border: 3px solid rgba(255, 248, 225, 0.9);
+  min-height: 60px;
+  padding: 12px 18px;
+  border-radius: 22px;
+  background: linear-gradient(180deg, #ffae42 0%, #f5821f 100%);
+  border: 1.5px solid rgba(255, 240, 210, 0.72);
   color: #ffffff;
-  font-size: 24px;
-  font-weight: 800;
-  letter-spacing: 0.02em;
-  text-shadow: 0 2px 0 rgba(156, 68, 4, 0.58);
-  box-shadow:
-    inset 0 -4px 0 rgba(176, 74, 4, 0.3),
-    0 8px 0 #c25906,
-    0 14px 24px rgba(194, 89, 6, 0.32);
-  display: inline-flex;
+  display: flex;
   align-items: center;
   justify-content: center;
-  gap: 12px;
-  overflow: hidden;
+  gap: 10px;
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.42),
+    0 5px 0 #c9620d,
+    0 14px 26px rgba(176, 82, 10, 0.28);
   transition: transform 0.12s ease, box-shadow 0.12s ease;
 }
 
 .goal-cta:active {
-  transform: translateY(4px);
+  transform: translateY(3px);
   box-shadow:
-    0 4px 0 #c25906,
-    0 8px 14px rgba(194, 89, 6, 0.24);
-}
-
-.cta-shine {
-  position: absolute;
-  left: 24px;
-  right: 24px;
-  top: 6px;
-  height: 12px;
-  border-radius: 999px;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.65) 0%, rgba(255, 255, 255, 0) 100%);
-  pointer-events: none;
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.35),
+    0 2px 0 #c9620d;
 }
 
 .cta-play {
-  width: 38px;
-  height: 38px;
+  width: 34px;
+  height: 34px;
   border-radius: 50%;
-  background: #ffffff;
-  color: #ef7c12;
-  font-size: 18px;
-  padding-left: 3px;
+  background: rgba(255, 255, 255, 0.94);
+  color: #ea7514;
   display: grid;
   place-items: center;
-  text-shadow: none;
-  box-shadow: 0 3px 0 rgba(164, 72, 6, 0.28);
   flex-shrink: 0;
+  box-shadow: 0 2px 6px rgba(154, 68, 4, 0.2);
 }
 
 .cta-text {
+  font-size: 19px;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  text-shadow: 0 1px 2px rgba(154, 68, 4, 0.32);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;

@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router'
 import { playTap } from '../composables/useSfx'
 import { chapterDoneCopy, replayAgainCopy } from '../data/todayTasks'
 import bigButton from './bigButton.vue'
+import uiIcon from './uiIcon.vue'
 
 const props = defineProps<{
   open: boolean
@@ -53,17 +54,20 @@ function goHome() {
         <h2 id="clear-sheet-title" class="title">{{ title }}</h2>
         <p class="lead">{{ lead }}</p>
         <big-button v-if="showNext" data-clear-next @click="emit('next')">
-          ▶ 去下一关
+          <ui-icon name="play" :size="18" />
+          <span>去下一关</span>
         </big-button>
         <big-button :variant="showNext ? 'soft' : 'primary'" data-clear-lobby @click="emit('lobby')">
-          🗺️ 回本岛选关
+          <ui-icon name="map" :size="18" />
+          <span>回本岛选关</span>
         </big-button>
         <div class="clear-sub-row">
           <big-button compact variant="outline" data-clear-replay @click="emit('replay')">
             {{ replayAgainCopy() }}
           </big-button>
           <big-button compact variant="outline" @click="goHome">
-            🏠 回首页
+            <ui-icon name="home" :size="17" />
+            <span>回首页</span>
           </big-button>
         </div>
       </div>
