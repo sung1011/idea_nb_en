@@ -447,7 +447,7 @@ function onHatched() {
 <template>
   <Teleport to="body">
     <div class="meadow-root" :class="`theme-${persistState.meadow.skyTheme || 'day'}`">
-      <button class="back" type="button" @click="goHome">首页</button>
+      <button class="back" type="button" @click="goHome">← 首页</button>
       <div v-if="meadowOpen" class="meadow-tools">
         <p class="star-purse" aria-label="可以花的星星">⭐ {{ starsLeft }}</p>
         <button class="shop-open" type="button" @click="shopOpen = true">小商店</button>

@@ -69,7 +69,7 @@ const backTo = computed(() =>
       ? '/animal-island'
       : '/',
 )
-const backLabel = computed(() => (isPractice.value ? '回岛' : '首页'))
+const backLabel = computed(() => (isPractice.value ? '← 选关' : '← 首页'))
 
 function openPlay(path: string, levelId?: string) {
   playTap()
@@ -88,7 +88,18 @@ function openPlay(path: string, levelId?: string) {
     :data-practice-chapter="practiceChapterId ?? undefined"
   >
     <header class="top-row">
-      <button class="ghost-btn" type="button" @click="router.push(backTo)">{{ backLabel }}</button>
+      <div class="top-nav-group">
+        <button class="ghost-btn" type="button" @click="router.push(backTo)">{{ backLabel }}</button>
+        <button
+          v-if="isPractice"
+          class="home-pill-btn"
+          type="button"
+          aria-label="回首页"
+          @click="router.push('/')"
+        >
+          🏠
+        </button>
+      </div>
       <star-bar />
     </header>
 

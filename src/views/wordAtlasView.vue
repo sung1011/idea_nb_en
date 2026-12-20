@@ -3,6 +3,7 @@ import { onUnmounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import atlasChapterHead from '../components/atlasChapterHead.vue'
 import chapterJump from '../components/chapterJump.vue'
+import collectionTabs from '../components/collectionTabs.vue'
 import numberClay from '../components/numberClay.vue'
 import slowSpeechPill from '../components/slowSpeechPill.vue'
 import starBar from '../components/starBar.vue'
@@ -19,9 +20,8 @@ type AtlasCard = {
 }
 
 const router = useRouter()
-const { chapters, unlockedCount, total } = useWordAtlas()
+const { chapters } = useWordAtlas()
 const busy = ref(false)
-const atlasIcon = `${import.meta.env.BASE_URL}ui/dock-atlas.webp`
 
 async function onTap(item: AtlasCard, event: MouseEvent) {
   if (busy.value) return
@@ -67,13 +67,8 @@ onUnmounted(() => {
       </div>
     </header>
 
-    <div class="hero-bar">
-      <img :src="atlasIcon" alt="" class="hero-icon" />
-      <div>
-        <h1 class="title-lg">单词图鉴</h1>
-        <p class="sub">已收集 {{ unlockedCount }} / {{ total }} · 点词读英文，点中文听释义</p>
-      </div>
-    </div>
+    <collection-tabs active="words" />
+    <p class="sub tip-line">点卡片听英文，点中文听释义</p>
 
     <chapter-jump :chapters="chapters" />
 

@@ -27,6 +27,7 @@ export function usePlayMode() {
   const isDemo = computed(() => route.query.demo === '1')
   const isPractice = computed(() => isDemo.value)
   const isChapterPractice = computed(() => route.query.practice === '1')
+  const fromHome = computed(() => route.query.from === 'home')
   const chapterFilter = computed(() => {
     const raw = route.query.chapter
     const value = Array.isArray(raw) ? raw[0] : raw
@@ -43,6 +44,7 @@ export function usePlayMode() {
     if (isDemo.value) query.demo = '1'
     if (isChapterPractice.value) query.practice = '1'
     if (chapterFilter.value) query.chapter = chapterFilter.value
+    if (fromHome.value) query.from = 'home'
     return query
   }
 
@@ -68,28 +70,41 @@ export function usePlayMode() {
   ): RouteLocationRaw {
     if (isDemo.value) return chapterFilter.value ? practiceGalleryPath() : '/play-gallery'
     if (isChapterPractice.value) return practiceGalleryPath()
-    return locationAfterClear(result)
+    const target = locationAfterClear(result)
+    if (fromHome.value && result.nextLevelId) {
+      return playLocation(target)
+    }
+    return target
   }
 
-  const backPath = computed(() => {
-    if (isDemo.value) return chapterFilter.value ? practiceGalleryPath() : '/play-gallery'
-    if (isChapterPractice.value) return practiceGalleryPath()
+  const levelSelectPath = computed(() => {
     const raw = route.query.level
     const value = Array.isArray(raw) ? raw[0] : raw
     const def = typeof value === 'string' ? getLevel(value) : undefined
     return locationForIslandChapter(def?.chapterId, def?.lessonId)
   })
+
+  const backPath = computed<RouteLocationRaw>(() => {
+    if (isDemo.value) return chapterFilter.value ? practiceGalleryPath() : '/play-gallery'
+    if (isChapterPractice.value) return practiceGalleryPath()
+    if (fromHome.value) return '/'
+    return levelSelectPath.value
+  })
+
   const backLabel = computed(() => {
-    if (isDemo.value) return '回一览'
-    if (isChapterPractice.value) return '回岛'
-    return '回岛'
+    if (isDemo.value) return '← 试玩'
+    if (isChapterPractice.value) return '← 选关'
+    if (fromHome.value) return '← 首页'
+    return '← 选关'
   })
 
   return {
     isDemo,
     isPractice,
     isChapterPractice,
+    fromHome,
     chapterFilter,
+    levelSelectPath,
     playPath,
     playLocation,
     afterGate,

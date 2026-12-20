@@ -144,6 +144,11 @@ function onLeave() {
   void router.push('/animal-island')
 }
 
+function goHome() {
+  stopSpeech()
+  void router.push('/')
+}
+
 const swipe = swipeNav(goPrev, () => goNext(true))
 
 onMounted(() => {
@@ -162,7 +167,10 @@ onUnmounted(() => {
 <template>
   <section class="screen story">
     <header class="top-row">
-      <button class="ghost-btn" type="button" @click="onLeave">回岛</button>
+      <div class="top-nav-group">
+        <button class="ghost-btn" type="button" @click="onLeave">← 地图</button>
+        <button class="home-pill-btn" type="button" aria-label="回首页" @click="goHome">🏠</button>
+      </div>
       <div class="top-tools-row">
         <slow-speech-pill />
         <star-bar />

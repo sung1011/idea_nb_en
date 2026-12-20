@@ -3,6 +3,7 @@ import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import atlasChapterHead from '../components/atlasChapterHead.vue'
 import chapterJump from '../components/chapterJump.vue'
+import collectionTabs from '../components/collectionTabs.vue'
 import numberClay from '../components/numberClay.vue'
 import slowSpeechPill from '../components/slowSpeechPill.vue'
 import starBar from '../components/starBar.vue'
@@ -20,9 +21,8 @@ type SentenceRow = {
 }
 
 const router = useRouter()
-const { chapters, unlockedCount, total } = useSentenceAtlas()
+const { chapters } = useSentenceAtlas()
 const busy = ref(false)
-const sentencesIcon = `${import.meta.env.BASE_URL}ui/dock-sentences.webp`
 
 async function onTap(row: SentenceRow, event: MouseEvent) {
   if (!row.unlocked || busy.value) return
@@ -50,13 +50,8 @@ function onLeave() {
       </div>
     </header>
 
-    <div class="hero-bar">
-      <img :src="sentencesIcon" alt="" class="hero-icon" />
-      <div>
-        <h1 class="title-lg">句子图鉴</h1>
-        <p class="sub">已打开 {{ unlockedCount }} / {{ total }} · 点句子听朗读</p>
-      </div>
-    </div>
+    <collection-tabs active="sentences" />
+    <p class="sub tip-line">点句子听地道朗读，慢速可切左上角小乌龟</p>
 
     <chapter-jump :chapters="chapters" />
 

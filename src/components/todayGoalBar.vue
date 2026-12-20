@@ -57,9 +57,17 @@ const ctaLabel = computed(() => {
   )
 })
 
+function withFromHome(target: typeof nextRoute.value) {
+  if (typeof target === 'string') {
+    return target === '/animal-island' || target === '/day-complete' ? target : { path: target, query: { from: 'home' } }
+  }
+  if (target.path === '/animal-island' || target.path === '/day-complete') return target
+  return { ...target, query: { ...(target.query ?? {}), from: 'home' } }
+}
+
 function goNext() {
   playTap()
-  void router.push(nextRoute.value)
+  void router.push(withFromHome(nextRoute.value))
 }
 
 function goIsland() {
@@ -72,9 +80,9 @@ function goIsland() {
   <div class="goal-wrap" :class="{ done }" data-chapter-goal-bar aria-live="polite">
     <div class="goal-card">
       <div class="goal-head">
-        <button type="button" class="chapter-pill" @click="goIsland">
-          <span>🏝️ {{ badgeLine }}</span>
-          <span class="map-arrow" aria-hidden="true">地图 ›</span>
+        <span class="chapter-text">🏝️ {{ badgeLine }}</span>
+        <button type="button" class="map-btn" data-home-map-btn @click="goIsland">
+          🗺️ 选岛地图
         </button>
       </div>
 
@@ -145,30 +153,34 @@ function goIsland() {
   display: flex;
   align-items: center;
   justify-content: space-between;
-}
-
-.chapter-pill {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
   gap: 8px;
-  padding: 6px 12px;
-  border-radius: 999px;
-  background: rgba(234, 214, 180, 0.55);
-  color: #5c3a19;
-  font-size: 15px;
-  font-weight: 800;
 }
 
-.map-arrow {
-  padding: 2px 9px;
+.chapter-text {
+  color: #5c3a19;
+  font-size: 14px;
+  font-weight: 800;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.map-btn {
+  flex-shrink: 0;
+  min-height: 36px;
+  padding: 5px 12px;
   border-radius: 999px;
-  background: #ffffff;
-  color: #8a561e;
+  background: linear-gradient(180deg, #ffffff 0%, #f5e6c8 100%);
+  border: 2px solid #ffffff;
+  color: #6b4114;
   font-size: 13px;
   font-weight: 800;
-  box-shadow: 0 2px 0 rgba(154, 112, 58, 0.18);
+  box-shadow: 0 3px 0 #cfa972;
+  transition: transform 0.12s ease;
+}
+
+.map-btn:active {
+  transform: translateY(2px);
 }
 
 .goal-tray {

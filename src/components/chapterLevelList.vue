@@ -2,12 +2,14 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { tweenPulse, tweenShake } from '../composables/useMotion'
-import { useProgress } from '../composables/useProgress'
+import { isChapterStoryUnlocked, useProgress } from '../composables/useProgress'
 import { playNudge, playTap } from '../composables/useSfx'
+import { speakZh } from '../composables/useSpeech'
 import { getChapterNumber, getLesson, getLevel } from '../data/chapters'
 import { PLAY_KIND_EMOJI } from '../data/playGallery'
 import {
   comingSoonCopy,
+  lessonLockHint,
   lessonProgressCopy,
   levelLockHint,
   nextLevelCtaCopy,
@@ -26,7 +28,9 @@ const STATUS_LABEL: Record<'locked' | 'unlocked' | 'cleared', string> = {
   cleared: replayAgainCopy(),
 }
 
-const LOCK_HINT = levelLockHint()
+const LEVEL_LOCK_HINT = levelLockHint()
+const LESSON_LOCK_HINT = lessonLockHint()
+const SOON_HINT = comingSoonCopy()
 
 const router = useRouter()
 const {
@@ -37,22 +41,31 @@ const {
   locationForNextMainline,
 } = useProgress()
 
+const chapter = computed(() => getChapterProgress(props.chapterId))
 const lesson = computed(() => getLessonProgress(props.lessonId))
 const lessonMeta = computed(() => getLesson(props.lessonId))
 const chapterNo = computed(() => getChapterNumber(props.chapterId))
 const lessonNo = computed(() => lesson.value?.order ?? lessonMeta.value?.order ?? 1)
 const chapterNext = computed(() => getNextLevel(props.chapterId))
 const globalNext = computed(() => getNextLevel())
+const storyOpen = computed(() => isChapterStoryUnlocked(props.chapterId))
+
+const lessonTabs = computed(() =>
+  chapter.value.lessons.map((item) => ({
+    ...item,
+    active: item.id === props.lessonId,
+    isCurrentNext: chapterNext.value?.lessonId === item.id || globalNext.value?.lessonId === item.id,
+  })),
+)
 
 const levelRows = computed(() => {
-  const progress = getChapterProgress(props.chapterId)
   const nextId =
     chapterNext.value?.lessonId === props.lessonId
       ? chapterNext.value.id
       : globalNext.value?.lessonId === props.lessonId
         ? globalNext.value.id
         : ''
-  return progress.levels
+  return chapter.value.levels
     .filter((item) => getLevel(item.id)?.lessonId === props.lessonId)
     .map((item, index) => ({
       ...item,
@@ -99,8 +112,9 @@ function clearHintTimer() {
   }
 }
 
-function showLockHint() {
-  lockHint.value = LOCK_HINT
+function showHint(text: string, speakOut = false) {
+  lockHint.value = text
+  if (speakOut) void speakZh(text)
   clearHintTimer()
   hintTimer.value = window.setTimeout(() => {
     lockHint.value = ''
@@ -110,6 +124,30 @@ function showLockHint() {
 
 function bindNextRow(el: Element | null, isNext: boolean) {
   if (isNext && el instanceof HTMLElement) nextRowEl.value = el
+}
+
+function selectLesson(item: (typeof lessonTabs.value)[number], event: MouseEvent) {
+  const target = event.currentTarget instanceof HTMLElement ? event.currentTarget : null
+  if (item.status === 'locked') {
+    playNudge()
+    void tweenShake(target, 6)
+    showHint(LESSON_LOCK_HINT, true)
+    return
+  }
+  if (item.status === 'soon' || !item.playable) {
+    playNudge()
+    void tweenShake(target, 6)
+    showHint(SOON_HINT)
+    return
+  }
+  if (item.id === props.lessonId) return
+  playTap()
+  void router.replace({ path: '/animal-island', query: { chapter: props.chapterId, lesson: item.id } })
+}
+
+function openStory() {
+  playTap()
+  void router.push(`/chapter-story/${props.chapterId}`)
 }
 
 function go() {
@@ -127,7 +165,7 @@ function onLevelTap(row: (typeof levelRows.value)[number], event: MouseEvent) {
   if (!row.playable) {
     playNudge()
     void tweenShake(target, 6)
-    showLockHint()
+    showHint(LEVEL_LOCK_HINT)
     return
   }
   playTap()
@@ -146,12 +184,43 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="chapter-levels">
+    <div class="lesson-tabs" role="tablist" aria-label="选择课程">
+      <button
+        v-for="item in lessonTabs"
+        :key="item.id"
+        class="lesson-tab"
+        :class="{
+          active: item.active,
+          done: item.status === 'cleared',
+          locked: item.status === 'locked' || item.status === 'soon',
+          next: item.isCurrentNext && !item.active,
+        }"
+        type="button"
+        role="tab"
+        :aria-selected="item.active"
+        :data-lesson-entry="item.id"
+        :data-lesson-status="item.status"
+        :aria-label="`第${item.order}课 ${item.titleZh}`"
+        @click="selectLesson(item, $event)"
+      >
+        <span class="lt-top">
+          <span v-if="item.status === 'locked' || item.status === 'soon'" aria-hidden="true">🔒</span>
+          <span v-else-if="item.status === 'cleared'" class="lt-check" aria-hidden="true">★</span>
+          <b>第{{ item.order }}课</b>
+        </span>
+        <small class="lt-title">{{ item.titleZh }}</small>
+      </button>
+    </div>
+
     <div class="card progress-card">
       <div class="head-row">
-        <div>
+        <div class="head-copy">
           <p class="progress-title">{{ progressTitle }}</p>
           <p v-if="lessonMeta" class="range-line">{{ lessonMeta.syllabusRange }} · {{ lessonMeta.titleEn }}</p>
         </div>
+        <button v-if="storyOpen" class="story-pill" type="button" @click="openStory">
+          📖 听故事
+        </button>
       </div>
 
       <div class="gates" role="list">
@@ -200,7 +269,86 @@ onBeforeUnmount(() => {
   display: flex;
   flex-direction: column;
   min-height: 0;
-  gap: 10px;
+  gap: 8px;
+}
+
+.lesson-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.lesson-tab {
+  min-height: 52px;
+  padding: 6px 4px;
+  border-radius: 18px;
+  background: rgba(255, 252, 244, 0.86);
+  border: 2px solid rgba(255, 255, 255, 0.92);
+  box-shadow: 0 4px 0 rgba(168, 134, 84, 0.24);
+  color: var(--ink);
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 2px;
+  transition: transform 0.12s ease, background 0.14s ease, box-shadow 0.14s ease;
+}
+
+.lesson-tab:active {
+  transform: translateY(2px);
+}
+
+.lesson-tab.done {
+  background: linear-gradient(180deg, #effdf3 0%, #d4f5df 100%);
+  box-shadow: 0 4px 0 #8fd3a6;
+}
+
+.lesson-tab.locked {
+  background: rgba(234, 219, 195, 0.82);
+  color: #8b745d;
+  box-shadow: inset 0 2px 4px rgba(108, 74, 34, 0.12);
+}
+
+.lesson-tab.next {
+  background: linear-gradient(180deg, #fffbe2 0%, #ffeba8 100%);
+  box-shadow: 0 4px 0 #d99b26;
+}
+
+.lesson-tab.active {
+  background: linear-gradient(180deg, #ffb23f 0%, #f5841f 100%);
+  border-color: #ffffff;
+  color: #ffffff;
+  text-shadow: 0 1px 0 rgba(132, 54, 6, 0.35);
+  box-shadow:
+    0 0 0 2px rgba(255, 168, 36, 0.35),
+    0 5px 0 #be5b0b;
+}
+
+.lt-top {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.lt-check {
+  color: #f59e0b;
+}
+
+.lesson-tab.active .lt-check {
+  color: #fff3b0;
+}
+
+.lt-title {
+  max-width: 100%;
+  font-size: 11px;
+  font-weight: 700;
+  opacity: 0.86;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .progress-card {
@@ -209,17 +357,46 @@ onBeforeUnmount(() => {
   overflow-y: auto;
 }
 
+.head-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.head-copy {
+  min-width: 0;
+}
+
 .progress-title {
   margin: 0;
-  font-size: 19px;
+  font-size: 18px;
   font-weight: 800;
 }
 
 .range-line {
-  margin: 2px 0 12px;
-  font-size: 14px;
+  margin: 2px 0 0;
+  font-size: 13px;
   font-weight: 700;
   color: var(--muted);
+}
+
+.story-pill {
+  flex-shrink: 0;
+  min-height: 36px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #c6b0ff 0%, #9b7bf2 100%);
+  border: 2px solid #ffffff;
+  box-shadow: 0 3px 0 #6c4ac7;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.story-pill:active {
+  transform: translateY(2px);
 }
 
 .gates {

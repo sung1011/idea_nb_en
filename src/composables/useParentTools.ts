@@ -122,7 +122,7 @@ const activePlaySeconds = ref(0)
 const currentPath = ref('/')
 let timerStarted = false
 
-const SAFE_CURTAIN_PATHS = new Set(['/', '/animal-island', '/day-complete', '/sticker-album', '/word-atlas', '/sentence-atlas'])
+const SAFE_CURTAIN_PATHS = new Set(['/', '/animal-island', '/day-complete', '/collection', '/sticker-album', '/word-atlas', '/sentence-atlas'])
 
 export const restCurtainVisible = computed(() => {
   if (parentState.restLimitMinutes <= 0) return false

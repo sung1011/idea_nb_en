@@ -2,6 +2,7 @@
 import { onUnmounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import bigButton from '../components/bigButton.vue'
+import collectionTabs from '../components/collectionTabs.vue'
 import starBar from '../components/starBar.vue'
 import { flyStarFrom, tweenPulse, tweenShake } from '../composables/useMotion'
 import { useStickerAlbum, type AlbumSlot } from '../composables/useStickerAlbum'
@@ -10,10 +11,9 @@ import { speakZh, stopSpeech } from '../composables/useSpeech'
 import { stickerImage, stickerIsFullMedallion } from '../data/stickers'
 
 const router = useRouter()
-const { slots, ownedCount, total, isEmpty } = useStickerAlbum()
+const { slots, isEmpty } = useStickerAlbum()
 const busy = ref(false)
 const broken = ref<Record<string, boolean>>({})
-const albumIcon = `${import.meta.env.BASE_URL}ui/dock-album.webp`
 
 async function onTap(item: AlbumSlot, event: MouseEvent) {
   if (busy.value) return
@@ -53,15 +53,8 @@ onUnmounted(() => {
       <star-bar />
     </header>
 
-    <div class="hero center">
-      <div class="album-crest">
-        <img :src="albumIcon" alt="" class="crest-img" />
-        <div>
-          <h1 class="title-lg">贴纸手账本</h1>
-          <p class="sub">已收集 {{ ownedCount }} / {{ total }} 枚软陶徽章</p>
-        </div>
-      </div>
-    </div>
+    <collection-tabs active="stickers" />
+    <p class="sub tip-line">点点软陶徽章，听听它的名字</p>
 
     <div v-if="isEmpty" class="card empty-card">
       <p class="empty-line">手账本还是空的，快去动物岛闯关赢第一枚徽章吧！</p>

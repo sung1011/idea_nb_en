@@ -15,7 +15,7 @@ import { animalByChapter, meadowIsOpen } from '../meadow/meadowConfig'
 const weakReviewDialog = defineAsyncComponent(() => import('../components/weakReviewDialog.vue'))
 
 const router = useRouter()
-const { lesson } = useProgress()
+const { lesson, nextRoute } = useProgress()
 const heroEl = ref<HTMLElement | null>(null)
 const reviewOpen = ref(false)
 const meadowLocked = computed(() => !meadowIsOpen(persistState.meadow, dateKey()))
@@ -23,9 +23,8 @@ const meadowLocked = computed(() => !meadowIsOpen(persistState.meadow, dateKey()
 const base = import.meta.env.BASE_URL
 const islandArt = `${base}ui/home-island.webp`
 const dockMeadow = `${base}ui/dock-meadow.webp`
-const dockAlbum = `${base}ui/dock-album.webp`
-const dockAtlas = `${base}ui/dock-atlas.webp`
-const dockSentences = `${base}ui/dock-sentences.webp`
+const dockCollection = `${base}ui/dock-album.webp`
+const dockPlay = `${base}fish/fisher-cat.webp`
 
 const companionId = computed(() => {
   const owned = persistState.meadow.owned
@@ -42,7 +41,17 @@ onMounted(() => {
 function tapIsland() {
   playTap()
   void tweenPulse(heroEl.value)
-  void router.push('/animal-island')
+  const target = nextRoute.value
+  if (typeof target === 'string') {
+    const dest = target === '/animal-island' || target === '/day-complete' ? target : { path: target, query: { from: 'home' } }
+    void router.push(dest)
+    return
+  }
+  const dest =
+    target.path === '/animal-island' || target.path === '/day-complete'
+      ? target
+      : { ...target, query: { ...(target.query ?? {}), from: 'home' } }
+  void router.push(dest)
 }
 
 function openReviewBag() {
@@ -55,19 +64,9 @@ function goGallery() {
   void router.push('/play-gallery')
 }
 
-function goAtlas() {
+function goCollection() {
   playTap()
   void router.push('/word-atlas')
-}
-
-function goSentences() {
-  playTap()
-  void router.push('/sentence-atlas')
-}
-
-function goAlbum() {
-  playTap()
-  void router.push('/sticker-album')
 }
 
 function goMeadow() {
@@ -102,7 +101,7 @@ function goMeadow() {
       ref="heroEl"
       type="button"
       class="island-stage"
-      aria-label="进入动物岛地图"
+      aria-label="继续玩下一关"
       @click="tapIsland"
     >
       <span class="water-ripple" aria-hidden="true" />
@@ -122,37 +121,29 @@ function goMeadow() {
           <span v-if="meadowLocked" class="lock-badge" aria-label="还没开门">🔒</span>
         </button>
 
-        <button class="dock-tile album" type="button" @click="goAlbum">
+        <button class="dock-tile collection" type="button" @click="goCollection">
           <span class="dock-icon-wrap">
-            <img :src="dockAlbum" alt="" decoding="async" />
+            <img :src="dockCollection" alt="" decoding="async" />
           </span>
-          <span class="dock-label">贴纸相册</span>
+          <span class="dock-label">收藏手账</span>
+          <span class="dock-sub">词·句·贴纸</span>
         </button>
 
-        <button class="dock-tile atlas" type="button" @click="goAtlas">
+        <button class="dock-tile gallery" type="button" @click="goGallery">
           <span class="dock-icon-wrap">
-            <img :src="dockAtlas" alt="" decoding="async" />
+            <img :src="dockPlay" alt="" decoding="async" />
           </span>
-          <span class="dock-label">单词图鉴</span>
-        </button>
-
-        <button class="dock-tile sentences" type="button" @click="goSentences">
-          <span class="dock-icon-wrap">
-            <img :src="dockSentences" alt="" decoding="async" />
-          </span>
-          <span class="dock-label">句子图鉴</span>
+          <span class="dock-label">自由试玩</span>
         </button>
       </div>
-      <div class="weak-links">
+      <div v-if="topWeakWords.length > 0" class="weak-links">
         <button
-          v-if="topWeakWords.length > 0"
           class="review-bag-pill"
           type="button"
           @click="openReviewBag"
         >
           🎒 温故星星袋 ({{ topWeakWords.length }})
         </button>
-        <button class="weak-link" type="button" @click="goGallery">玩法一览 · 自由试玩</button>
       </div>
     </nav>
 
@@ -332,7 +323,7 @@ function goMeadow() {
   position: relative;
   z-index: 3;
   margin: 2px -6px 0;
-  padding: 12px 12px 4px;
+  padding: 12px 12px 10px;
   border-radius: 30px 30px 22px 22px;
   background: linear-gradient(180deg, #fffdf7 0%, #f8ebd0 100%);
   border: 3px solid #ffffff;
@@ -344,17 +335,18 @@ function goMeadow() {
 
 .dock-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 8px;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
 }
 
 .dock-tile {
   position: relative;
-  padding: 8px 4px 8px;
+  padding: 10px 6px 9px;
   border-radius: 22px;
-  border: 2px solid rgba(255, 255, 255, 0.72);
+  border: 2px solid rgba(255, 255, 255, 0.78);
   display: grid;
   justify-items: center;
+  align-content: center;
   gap: 4px;
   transition: transform 0.12s ease, box-shadow 0.12s ease;
 }
@@ -369,29 +361,22 @@ function goMeadow() {
   color: #1f4710;
 }
 
-.dock-tile.album {
+.dock-tile.collection {
   background: linear-gradient(180deg, #ffe57a 0%, #f8c63a 100%);
   box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.65), 0 5px 0 #c99412;
   color: #543804;
 }
 
-.dock-tile.atlas {
+.dock-tile.gallery {
   background: linear-gradient(180deg, #ff9d7e 0%, #f27352 100%);
   box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.52), 0 5px 0 #be492b;
   color: #ffffff;
   text-shadow: 0 1px 0 rgba(132, 36, 12, 0.45);
 }
 
-.dock-tile.sentences {
-  background: linear-gradient(180deg, #b89dfa 0%, #9370ec 100%);
-  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.52), 0 5px 0 #6442be;
-  color: #ffffff;
-  text-shadow: 0 1px 0 rgba(68, 36, 140, 0.45);
-}
-
 .dock-icon-wrap {
-  width: 56px;
-  height: 56px;
+  width: 58px;
+  height: 58px;
   display: grid;
   place-items: center;
 }
@@ -404,10 +389,17 @@ function goMeadow() {
 }
 
 .dock-label {
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 800;
   line-height: 1.1;
   white-space: nowrap;
+}
+
+.dock-sub {
+  font-size: 11px;
+  font-weight: 700;
+  opacity: 0.78;
+  line-height: 1;
 }
 
 .lock-badge {

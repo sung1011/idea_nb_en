@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { useRouter } from 'vue-router'
+import { playTap } from '../composables/useSfx'
 import { chapterDoneCopy, replayAgainCopy } from '../data/todayTasks'
 import bigButton from './bigButton.vue'
 
@@ -17,6 +19,7 @@ const emit = defineEmits<{
   lobby: []
 }>()
 
+const router = useRouter()
 const title = computed(() => (props.chapterComplete ? '太棒啦！过关啦' : '又完成一遍啦'))
 const lead = computed(() =>
   props.chapterComplete
@@ -25,6 +28,11 @@ const lead = computed(() =>
 )
 const showNext = computed(() => Boolean(props.hasNext) && !props.fromPractice)
 const starMascot = `${import.meta.env.BASE_URL}ui/home-island.webp`
+
+function goHome() {
+  playTap()
+  void router.push('/')
+}
 </script>
 
 <template>
@@ -48,11 +56,16 @@ const starMascot = `${import.meta.env.BASE_URL}ui/home-island.webp`
           ▶ 去下一关
         </big-button>
         <big-button :variant="showNext ? 'soft' : 'primary'" data-clear-lobby @click="emit('lobby')">
-          回动物岛
+          🗺️ 回本岛选关
         </big-button>
-        <big-button compact variant="outline" data-clear-replay @click="emit('replay')">
-          {{ replayAgainCopy() }}
-        </big-button>
+        <div class="clear-sub-row">
+          <big-button compact variant="outline" data-clear-replay @click="emit('replay')">
+            {{ replayAgainCopy() }}
+          </big-button>
+          <big-button compact variant="outline" @click="goHome">
+            🏠 回首页
+          </big-button>
+        </div>
       </div>
     </div>
   </Teleport>
@@ -122,5 +135,11 @@ const starMascot = `${import.meta.env.BASE_URL}ui/home-island.webp`
   font-weight: 650;
   color: var(--muted);
   line-height: 1.4;
+}
+
+.clear-sub-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
 }
 </style>

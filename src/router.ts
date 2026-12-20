@@ -9,6 +9,7 @@ export const router = createRouter({
     { path: '/', name: 'home', component: homeView },
     { path: '/animal-island', name: 'animalIsland', component: animalIslandView },
     { path: '/letter-workshop', redirect: '/' },
+    { path: '/collection', redirect: '/word-atlas' },
     { path: '/word-atlas', name: 'wordAtlas', component: () => import('./views/wordAtlasView.vue') },
     { path: '/sentence-atlas', name: 'sentenceAtlas', component: () => import('./views/sentenceAtlasView.vue') },
     { path: '/sticker-album', name: 'stickerAlbum', component: () => import('./views/stickerAlbumView.vue') },

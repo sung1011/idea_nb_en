@@ -3,7 +3,6 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import animalAvatar from '../components/animalAvatar.vue'
 import bigButton from '../components/bigButton.vue'
-import chapterLessonList from '../components/chapterLessonList.vue'
 import chapterLevelList from '../components/chapterLevelList.vue'
 import settingsButton from '../components/settingsButton.vue'
 import starBar from '../components/starBar.vue'
@@ -38,11 +37,11 @@ const {
   nextRoute,
   isChapterUnlocked,
   getChapterProgress,
+  getNextLevel,
 } = useProgress()
 
 const base = import.meta.env.BASE_URL
 const storyBookIcon = `${base}ui/dock-sentences.webp`
-const albumIcon = `${base}ui/dock-album.webp`
 
 const selectedChapterId = computed(() => {
   const raw = route.query.chapter
@@ -52,22 +51,29 @@ const selectedChapterId = computed(() => {
   return value
 })
 
-const selectedLessonId = computed(() => {
+const activeLessonId = computed(() => {
   if (!selectedChapterId.value) return ''
+  const chapterProgress = getChapterProgress(selectedChapterId.value)
   const raw = route.query.lesson
   const value = Array.isArray(raw) ? raw[0] : raw
-  if (typeof value !== 'string') return ''
-  const meta = getLesson(value)
-  if (!meta || meta.chapterId !== selectedChapterId.value) return ''
-  const progress = getChapterProgress(selectedChapterId.value).lessons.find((item) => item.id === meta.id)
-  if (!progress || progress.status === 'locked' || progress.status === 'soon') return ''
-  return meta.id
+  if (typeof value === 'string') {
+    const meta = getLesson(value)
+    if (meta && meta.chapterId === selectedChapterId.value) {
+      const progress = chapterProgress.lessons.find((item) => item.id === meta.id)
+      if (progress && progress.status !== 'locked' && progress.status !== 'soon') return meta.id
+    }
+  }
+  const chapterNext = getNextLevel(selectedChapterId.value)
+  if (chapterNext?.lessonId) return chapterNext.lessonId
+  const firstOpen = chapterProgress.lessons.find(
+    (item) => item.status === 'unlocked' || item.status === 'cleared',
+  )
+  return firstOpen?.id ?? chapterProgress.lessons[0]?.id ?? ''
 })
 
 const selectedChapter = computed(() => (selectedChapterId.value ? getChapter(selectedChapterId.value) : undefined))
-const selectedLesson = computed(() => (selectedLessonId.value ? getLesson(selectedLessonId.value) : undefined))
+const selectedLesson = computed(() => (activeLessonId.value ? getLesson(activeLessonId.value) : undefined))
 const selectedKidTitle = computed(() => {
-  if (selectedLesson.value) return selectedLesson.value.titleZh
   if (selectedChapterId.value) return chapterKidTitle(selectedChapterId.value)
   return ''
 })
@@ -105,13 +111,13 @@ const chapterRows = computed(() => {
 })
 
 const lobbySub = computed(() => {
-  if (selectedLesson.value) {
-    return `第${getChapterNumber(selectedLesson.value.chapterId)}章 · 第${selectedLesson.value.order}课 · ${selectedLesson.value.syllabusRange}`
+  if (selectedLesson.value && selectedChapter.value) {
+    return `第${getChapterNumber(selectedChapter.value.id)}章 · 第${selectedLesson.value.order}课 · ${selectedLesson.value.syllabusRange}`
   }
   if (selectedChapter.value) {
     return `第${getChapterNumber(selectedChapter.value.id)}章 · ${selectedChapter.value.syllabusRange}`
   }
-  return '点亮一座小岛，解锁新伙伴与故事'
+  return '点一座亮着的小岛，马上挑关出发'
 })
 
 const startLabel = computed(() => {
@@ -154,11 +160,12 @@ function bindNextRow(el: Element | null, isNext: boolean) {
 
 function goChapters() {
   playTap()
-  if (selectedLessonId.value && selectedChapterId.value) {
-    void router.replace({ path: '/animal-island', query: { chapter: selectedChapterId.value } })
-    return
-  }
   void router.replace({ path: '/animal-island' })
+}
+
+function goHome() {
+  playTap()
+  void router.push('/')
 }
 
 function openStory(row: (typeof chapterRows.value)[number]) {
@@ -217,20 +224,21 @@ onBeforeUnmount(() => {
     </div>
 
     <header class="top-row">
-      <button
-        v-if="selectedChapterId"
-        class="ghost-btn"
-        type="button"
-        data-back-chapters
-        @click="goChapters"
-      >
-        ← {{ selectedLessonId ? '选课' : '海岛地图' }}
-      </button>
-      <button v-else class="ghost-btn" type="button" @click="router.push('/')">← 首页</button>
-      <div class="top-tools">
-        <button class="mini-album-pill" type="button" aria-label="贴纸相册" @click="router.push('/sticker-album')">
-          <img :src="albumIcon" alt="" />
+      <div v-if="selectedChapterId" class="top-nav-group">
+        <button
+          class="ghost-btn"
+          type="button"
+          data-back-chapters
+          @click="goChapters"
+        >
+          ← 地图
         </button>
+        <button class="home-pill-btn" type="button" aria-label="回首页" @click="goHome">
+          🏠
+        </button>
+      </div>
+      <button v-else class="ghost-btn" type="button" @click="goHome">← 首页</button>
+      <div class="top-tools">
         <star-bar />
         <settings-button />
       </div>
@@ -241,7 +249,7 @@ onBeforeUnmount(() => {
         <animal-avatar class="mini-buddy" :animal-id="selectedAnimalId" />
       </div>
       <div class="lobby-copy">
-        <h1>{{ selectedKidTitle || '动物群岛' }}</h1>
+        <h1>{{ selectedKidTitle || '选岛地图' }}</h1>
         <p>{{ lobbySub }}</p>
       </div>
     </div>
@@ -250,13 +258,9 @@ onBeforeUnmount(() => {
       {{ storyHint || lockHint }}
     </p>
 
-    <div class="lobby-body" :class="{ 'lesson-open': Boolean(selectedLessonId) }">
-      <template v-if="selectedLessonId">
-        <chapter-level-list class="level-fill" :chapter-id="selectedChapterId" :lesson-id="selectedLessonId" />
-      </template>
-
-      <template v-else-if="selectedChapterId">
-        <chapter-lesson-list :chapter-id="selectedChapterId" />
+    <div class="lobby-body" :class="{ 'lesson-open': Boolean(selectedChapterId) }">
+      <template v-if="selectedChapterId && activeLessonId">
+        <chapter-level-list class="level-fill" :chapter-id="selectedChapterId" :lesson-id="activeLessonId" />
       </template>
 
       <template v-else>
@@ -413,28 +417,6 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   gap: 8px;
-}
-
-.mini-album-pill {
-  width: 50px;
-  height: 50px;
-  padding: 6px;
-  border-radius: 18px;
-  background: linear-gradient(180deg, #ffe885 0%, #f6c338 100%);
-  border: 2px solid #ffffff;
-  box-shadow: 0 5px 0 #c79110;
-  display: grid;
-  place-items: center;
-}
-
-.mini-album-pill:active {
-  transform: translateY(3px);
-}
-
-.mini-album-pill img {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
 }
 
 .lobby-bar {
