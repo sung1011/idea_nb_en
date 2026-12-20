@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { meadowSrc } from '../meadow/meadowConfig'
 import { stickerImage } from '../data/stickers'
+import animalAvatar from './animalAvatar.vue'
 
 defineProps<{
   chapterNo: number
@@ -12,7 +12,7 @@ defineProps<{
 <template>
   <header class="chapter-head">
     <span class="avatar-ring">
-      <img v-if="animalId" class="animal" :src="meadowSrc(animalId)" alt="" />
+      <animal-avatar v-if="animalId" class="animal" :animal-id="animalId" />
     </span>
     <div class="head-copy">
       <b>第{{ chapterNo }}章</b>

@@ -6,8 +6,15 @@ import levelClearSheet from '../components/levelClearSheet.vue'
 import numberClay from '../components/numberClay.vue'
 import { useChapterLevel } from '../composables/useChapterLevel'
 import { tweenCelebrate, tweenFlipReveal, waitAfterStar } from '../composables/useMotion'
-import { pickPraise, playPop, playSuccess, speak, stopSpeech } from '../composables/useSpeech'
-import type { MathItem } from '../data/mathLessons'
+import {
+  pickPraise,
+  playPop,
+  playSuccess,
+  speak,
+  stopSpeech,
+  warmLessonSpeech,
+} from '../composables/useSpeech'
+import { countPieces, type MathItem } from '../data/mathLessons'
 
 const {
   level,
@@ -40,6 +47,7 @@ let token = 0
 
 const total = computed(() => Math.max(1, items.value.length))
 const current = computed(() => items.value[index.value] ?? items.value[0])
+const subitize = computed(() => countPieces(current.value?.value ?? 0))
 const isFirst = computed(() => index.value <= 0)
 const isLast = computed(() => index.value >= items.value.length - 1)
 const hint = computed(() => {
@@ -124,6 +132,7 @@ async function finish() {
 }
 
 onMounted(() => {
+  warmLessonSpeech(items.value.flatMap((it) => [it.word, it.sentence]))
   void begin()
 })
 
@@ -142,7 +151,7 @@ onUnmounted(() => {
       <p class="gate-tag">{{ gateTag }}</p>
       <p v-if="isReplay" class="replay-hint">再玩一遍也可以，星星已经给你啦</p>
       <h1 ref="titleEl" class="title-lg">{{ prompt }}</h1>
-      <p class="sub">看数字，听句子</p>
+      <p class="sub">看数字，数星阵，听句子</p>
     </div>
 
     <div
@@ -161,6 +170,23 @@ onUnmounted(() => {
       </div>
       <div v-else-if="current" class="face front">
         <number-clay :value="current.value" size="lg" />
+
+        <div class="subitize-box" aria-hidden="true">
+          <span v-if="current.value === 0" class="zero-dish">🍽️ 空盘子 (0)</span>
+          <div v-else-if="subitize.tens.length" class="ten-bundles">
+            <span v-for="t in subitize.tens" :key="t.index" class="mini-ten-rod">10</span>
+            <span v-for="o in subitize.ones" :key="o.index" class="ten-dot" />
+          </div>
+          <div v-else class="ten-frame-grid">
+            <span
+              v-for="o in subitize.ones"
+              :key="o.index"
+              class="ten-dot"
+              :class="{ second: o.index >= 10 }"
+            />
+          </div>
+        </div>
+
         <div class="name">
           <b>{{ current.word }}</b>
           <div v-if="current.zh" class="zh-row">
@@ -240,6 +266,62 @@ onUnmounted(() => {
 
 .face.back span {
   font-size: 72px;
+}
+
+.subitize-box {
+  padding: 8px 12px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.72);
+  border: 2px solid #f5e2b5;
+}
+
+.zero-dish {
+  font-size: 14px;
+  font-weight: 800;
+  color: #b45309;
+}
+
+.ten-frame-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 18px);
+  gap: 6px;
+  justify-content: center;
+}
+
+.ten-dot {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fef08a 0%, #f59e0b 85%);
+  box-shadow: 0 2px 0 #b45309;
+}
+
+.ten-dot.second {
+  background: radial-gradient(circle at 35% 30%, #bae6fd 0%, #0284c7 85%);
+  box-shadow: 0 2px 0 #075985;
+}
+
+.ten-bundles {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 5px;
+  max-width: 240px;
+}
+
+.mini-ten-rod {
+  display: inline-grid;
+  place-items: center;
+  min-width: 34px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #fef08a 0%, #facc15 100%);
+  border: 1.5px solid #ffffff;
+  box-shadow: 0 2px 0 #ca8a04;
+  color: #713f12;
+  font-size: 12px;
+  font-weight: 800;
 }
 
 .name {

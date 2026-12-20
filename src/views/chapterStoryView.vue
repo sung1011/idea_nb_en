@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import bigButton from '../components/bigButton.vue'
+import slowSpeechPill from '../components/slowSpeechPill.vue'
 import starBar from '../components/starBar.vue'
 import { claimChapterStoryStar, isChapterStoryUnlocked } from '../composables/useProgress'
 import { useSpeakPageLock } from '../composables/useSpeakPageLock'
-import { speakStoryLine, stopSpeech, warmChapterStoryAudio } from '../composables/useSpeech'
+import { playPop, speakStoryLine, stopSpeech, warmChapterStoryAudio } from '../composables/useSpeech'
 import { CHAPTER_LOBBY_EMOJI, chapterKidTitle, getChapter, getChapterNumber } from '../data/chapters'
 import { getChapterStory, storyAudioFile, storyImageFile } from '../data/chapterStories'
 
@@ -15,7 +16,10 @@ const route = useRoute()
 const router = useRouter()
 const pageIndex = ref(0)
 const starNote = ref('')
+const speakingLang = ref<'en' | 'zh' | ''>('')
+const imgLoaded = ref(false)
 const { pageLocked, withPageLock, swipeNav } = useSpeakPageLock()
+let alive = true
 
 const chapterId = computed(() => {
   const raw = route.params.chapterId
@@ -32,6 +36,26 @@ const pageCount = computed(() => pages.value.length)
 const isLast = computed(() => pageCount.value > 0 && pageIndex.value >= pageCount.value - 1)
 const sceneSrc = computed(() => storyImageFile(chapterNo.value, pageIndex.value + 1))
 
+function preloadNeighborImages() {
+  if (typeof Image === 'undefined' || !unlocked.value) return
+  for (const offset of [2, 3]) {
+    const targetPage = pageIndex.value + offset
+    if (targetPage <= pageCount.value) {
+      const nextUrl = storyImageFile(chapterNo.value, targetPage)
+      if (nextUrl) {
+        const pre = new Image()
+        pre.decoding = 'async'
+        pre.src = nextUrl
+      }
+    }
+  }
+}
+
+watch(sceneSrc, () => {
+  imgLoaded.value = false
+  preloadNeighborImages()
+})
+
 watch(chapterId, () => {
   pageIndex.value = 0
   starNote.value = ''
@@ -42,11 +66,12 @@ watch(
   () => {
     if (!unlocked.value || pageCount.value < 1) return
     const files: string[] = []
-    for (let page = 1; page <= pageCount.value; page += 1) {
-      files.push(storyAudioFile(chapterNo.value, page, 'en'))
-      files.push(storyAudioFile(chapterNo.value, page, 'zh'))
+    for (let p = 1; p <= pageCount.value; p += 1) {
+      files.push(storyAudioFile(chapterNo.value, p, 'en'))
+      files.push(storyAudioFile(chapterNo.value, p, 'zh'))
     }
     void warmChapterStoryAudio(files)
+    preloadNeighborImages()
   },
   { immediate: true },
 )
@@ -63,61 +88,100 @@ function sceneEmoji(hint: string): string {
   return CHAPTER_LOBBY_EMOJI[chapterId.value] ?? '📖'
 }
 
-function hearEn() {
-  if (!page.value) return
+async function hearEn() {
+  if (!page.value || !alive) return
   const text = page.value.en
   const file = storyAudioFile(chapterNo.value, pageIndex.value + 1, 'en')
-  void withPageLock(text, 'en-US', () => speakStoryLine(file, text, 'en-US'))
+  speakingLang.value = 'en'
+  try {
+    await withPageLock(text, 'en-US', () => speakStoryLine(file, text, 'en-US'))
+  } finally {
+    if (speakingLang.value === 'en') speakingLang.value = ''
+  }
 }
 
-function hearZh() {
-  if (!page.value) return
+async function hearZh() {
+  if (!page.value || !alive) return
   const text = page.value.zh
   const file = storyAudioFile(chapterNo.value, pageIndex.value + 1, 'zh')
-  void withPageLock(text, 'zh-CN', () => speakStoryLine(file, text, 'zh-CN'))
+  speakingLang.value = 'zh'
+  try {
+    await withPageLock(text, 'zh-CN', () => speakStoryLine(file, text, 'zh-CN'))
+  } finally {
+    if (speakingLang.value === 'zh') speakingLang.value = ''
+  }
 }
 
 function goPrev() {
   if (pageLocked.value || pageIndex.value <= 0) return
   stopSpeech()
+  speakingLang.value = ''
+  playPop()
   pageIndex.value -= 1
   starNote.value = ''
+  void hearEn()
 }
 
 function goNext(fromSwipe = false) {
   if (pageLocked.value) return
   if (!isLast.value) {
     stopSpeech()
+    speakingLang.value = ''
+    playPop()
     pageIndex.value += 1
     starNote.value = ''
+    void hearEn()
     return
   }
   if (fromSwipe) return
+  playPop(3)
   const fresh = claimChapterStoryStar(chapterId.value)
   starNote.value = fresh ? '听完啦，一颗星星送给你！' : '这个故事你已经听完啦。'
 }
 
+function onLeave() {
+  stopSpeech()
+  void router.push('/animal-island')
+}
+
 const swipe = swipeNav(goPrev, () => goNext(true))
+
+onMounted(() => {
+  if (unlocked.value && page.value) {
+    preloadNeighborImages()
+    void hearEn()
+  }
+})
+
+onUnmounted(() => {
+  alive = false
+  stopSpeech()
+})
 </script>
 
 <template>
   <section class="screen story">
     <header class="top-row">
-      <button class="ghost-btn" type="button" @click="router.push('/animal-island')">回岛</button>
-      <star-bar />
+      <button class="ghost-btn" type="button" @click="onLeave">回岛</button>
+      <div class="top-tools-row">
+        <slow-speech-pill />
+        <star-bar />
+      </div>
     </header>
 
     <div v-if="!unlocked || !page" class="card gate center">
       <p class="gate-emoji" aria-hidden="true">📖</p>
       <h1 class="title-lg">第{{ chapterNo }}章故事</h1>
       <p class="sub">先把这一章的四课玩完，故事就打开啦。</p>
-      <big-button @click="router.push('/animal-island')">去动物岛</big-button>
+      <big-button @click="onLeave">去动物岛</big-button>
     </div>
 
     <template v-else>
-      <p class="kicker">第{{ chapterNo }}章故事</p>
-      <h1 class="title-lg">{{ titleZh }}</h1>
-      <p class="title-en">{{ titleEn }}</p>
+      <div class="story-head">
+        <p class="kicker">第{{ chapterNo }}章故事 · 第 {{ pageIndex + 1 }}/{{ pageCount }} 页</p>
+        <h1 class="title-lg">{{ titleZh }}</h1>
+        <p class="title-en">{{ titleEn }}</p>
+      </div>
 
       <div
         class="flip-stage"
@@ -130,14 +194,39 @@ const swipe = swipeNav(goPrev, () => goNext(true))
           :style="sceneSrc ? undefined : { background: clayColor(page.sceneHint, pageIndex) }"
           aria-hidden="true"
         >
-          <img v-if="sceneSrc" class="scene-art" :src="sceneSrc" alt="" decoding="async" />
+          <img
+            v-if="sceneSrc"
+            class="scene-art"
+            :class="{ loaded: imgLoaded }"
+            :src="sceneSrc"
+            alt=""
+            decoding="async"
+            @load="imgLoaded = true"
+          />
           <span v-else class="scene-emoji">{{ sceneEmoji(page.sceneHint) }}</span>
         </div>
 
-        <button class="line en" type="button" @click="hearEn">{{ page.en }}</button>
-        <button class="line zh" type="button" @click="hearZh">{{ page.zh }}</button>
-        <p class="page-no">第 {{ pageIndex + 1 }} 页 · 共 {{ pageCount }} 页</p>
-        <p v-if="starNote" class="star-note">{{ starNote }}</p>
+        <div class="story-lines">
+          <button
+            class="line en"
+            :class="{ speaking: speakingLang === 'en' }"
+            type="button"
+            @click="hearEn"
+          >
+            <span class="line-speaker" aria-hidden="true">🔊</span>
+            <span>{{ page.en }}</span>
+          </button>
+          <button
+            class="line zh"
+            :class="{ speaking: speakingLang === 'zh' }"
+            type="button"
+            @click="hearZh"
+          >
+            <span class="line-speaker" aria-hidden="true">💬</span>
+            <span>{{ page.zh }}</span>
+          </button>
+          <p v-if="starNote" class="star-note">{{ starNote }}</p>
+        </div>
       </div>
 
       <div class="nav">
@@ -150,20 +239,31 @@ const swipe = swipeNav(goPrev, () => goNext(true))
 
 <style scoped>
 .story {
-  gap: 10px;
+  gap: 8px;
   padding-bottom: max(16px, calc(12px + env(safe-area-inset-bottom)));
 }
 
+.top-tools-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.story-head {
+  display: grid;
+  gap: 2px;
+}
+
 .kicker {
-  margin: 8px 0 0;
-  font-size: 15px;
+  margin: 4px 0 0;
+  font-size: 14px;
   font-weight: 750;
   color: #9a5b12;
 }
 
 .title-en {
   margin: 0;
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 700;
   color: var(--muted);
 }
@@ -173,6 +273,12 @@ const swipe = swipeNav(goPrev, () => goNext(true))
   gap: 10px;
   touch-action: pan-y;
   user-select: none;
+}
+
+.story-lines {
+  display: grid;
+  gap: 10px;
+  align-content: center;
 }
 
 .scene {
@@ -189,7 +295,7 @@ const swipe = swipeNav(goPrev, () => goNext(true))
 
 .scene.art {
   aspect-ratio: 16 / 9;
-  background: #f5ebd7;
+  background: linear-gradient(135deg, #f8eedb 0%, #eddcb8 100%);
 }
 
 .scene-art {
@@ -197,6 +303,12 @@ const swipe = swipeNav(goPrev, () => goNext(true))
   width: 100%;
   height: 100%;
   object-fit: cover;
+  opacity: 0;
+  transition: opacity 0.22s ease;
+}
+
+.scene-art.loaded {
+  opacity: 1;
 }
 
 .scene-emoji {
@@ -206,11 +318,20 @@ const swipe = swipeNav(goPrev, () => goNext(true))
 
 .line {
   width: 100%;
-  padding: 14px 18px;
+  padding: 13px 16px;
   border-radius: 24px;
-  border: 2px solid #ffffff;
+  border: 2.5px solid #ffffff;
   text-align: left;
-  transition: transform 0.12s ease;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  transition: transform 0.12s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+}
+
+.line-speaker {
+  flex-shrink: 0;
+  font-size: 18px;
+  margin-top: 2px;
 }
 
 .line:active {
@@ -220,27 +341,32 @@ const swipe = swipeNav(goPrev, () => goNext(true))
 .line.en {
   background: linear-gradient(180deg, #ffffff 0%, #fcf4e3 100%);
   color: var(--ink);
-  font-size: 25px;
+  font-size: 23px;
   font-weight: 800;
   line-height: 1.3;
   box-shadow: 0 6px 0 #d8c19a;
 }
 
+.line.en.speaking {
+  border-color: #f59e0b;
+  background: linear-gradient(180deg, #fffef5 0%, #fef08a 100%);
+  box-shadow:
+    0 6px 0 #d97706,
+    0 0 0 4px rgba(245, 158, 11, 0.24);
+}
+
 .line.zh {
   background: linear-gradient(180deg, #fff9ea 0%, #f5e5c4 100%);
   color: #5c432b;
-  font-size: 18px;
+  font-size: 17px;
   font-weight: 750;
   line-height: 1.4;
   box-shadow: 0 5px 0 #cfb386;
 }
 
-.page-no {
-  margin: 0;
-  text-align: center;
-  font-size: 15px;
-  font-weight: 800;
-  color: var(--muted);
+.line.zh.speaking {
+  border-color: #fb923c;
+  background: linear-gradient(180deg, #fffbeb 0%, #fed7aa 100%);
 }
 
 .star-note {
@@ -272,5 +398,16 @@ const swipe = swipeNav(goPrev, () => goNext(true))
   margin: 0;
   font-size: 64px;
   line-height: 1;
+}
+
+@media (orientation: landscape) and (min-width: 700px) and (max-height: 860px) {
+  .flip-stage {
+    grid-template-columns: 1.15fr 1fr;
+    align-items: center;
+    gap: 16px;
+    padding: 8px 10px;
+    border-radius: 30px;
+    background: rgba(255, 252, 244, 0.55);
+  }
 }
 </style>

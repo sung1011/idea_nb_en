@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, defineAsyncComponent, ref } from 'vue'
 import { playTap } from '../composables/useSfx'
 import { useAppUpdate } from '../composables/useAppUpdate'
 import appUpdateBubble from './appUpdateBubble.vue'
-import settingsDialog from './settingsDialog.vue'
+
+const settingsDialog = defineAsyncComponent(() => import('./settingsDialog.vue'))
 
 const open = ref(false)
 const gearRef = ref<HTMLElement | null>(null)
@@ -39,7 +40,7 @@ function openSettings() {
     </button>
   </div>
   <app-update-bubble :anchor="gearRef" />
-  <settings-dialog v-model="open" />
+  <settings-dialog v-if="open" v-model="open" />
 </template>
 
 <style scoped>

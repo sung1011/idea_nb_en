@@ -1,13 +1,14 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { onUnmounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import atlasChapterHead from '../components/atlasChapterHead.vue'
 import chapterJump from '../components/chapterJump.vue'
 import numberClay from '../components/numberClay.vue'
+import slowSpeechPill from '../components/slowSpeechPill.vue'
 import starBar from '../components/starBar.vue'
 import wordPic from '../components/wordPic.vue'
 import { tweenPulse, tweenShake } from '../composables/useMotion'
-import { playNudge, playPop, speak, stopSpeech } from '../composables/useSpeech'
+import { playNudge, playPop, speak, speakZh, stopSpeech } from '../composables/useSpeech'
 import { useWordAtlas } from '../composables/useWordAtlas'
 
 type AtlasCard = {
@@ -27,6 +28,7 @@ async function onTap(item: AtlasCard, event: MouseEvent) {
   const target = event.currentTarget instanceof Element ? event.currentTarget : null
   if (!item.unlocked) {
     playNudge()
+    void speakZh('去动物岛闯关就能收集它哦！')
     await tweenShake(target, 6)
     return
   }
@@ -37,24 +39,39 @@ async function onTap(item: AtlasCard, event: MouseEvent) {
   busy.value = false
 }
 
+async function hearZh(item: AtlasCard) {
+  if (!item.unlocked || !item.zh || busy.value) return
+  busy.value = true
+  playPop()
+  await speakZh(item.zh)
+  busy.value = false
+}
+
 function onLeave() {
   stopSpeech()
   void router.push('/')
 }
+
+onUnmounted(() => {
+  stopSpeech()
+})
 </script>
 
 <template>
   <section class="screen atlas">
     <header class="top-row">
       <button class="ghost-btn" type="button" @click="onLeave">← 首页</button>
-      <star-bar />
+      <div class="top-tools-row">
+        <slow-speech-pill />
+        <star-bar />
+      </div>
     </header>
 
     <div class="hero-bar">
       <img :src="atlasIcon" alt="" class="hero-icon" />
       <div>
         <h1 class="title-lg">单词图鉴</h1>
-        <p class="sub">已收集 {{ unlockedCount }} / {{ total }} · 点单词听发音</p>
+        <p class="sub">已收集 {{ unlockedCount }} / {{ total }} · 点词读英文，点中文听释义</p>
       </div>
     </div>
 
@@ -71,7 +88,7 @@ function onLeave() {
             :class="{ locked: !item.unlocked }"
             type="button"
             :data-word="item.word"
-            :aria-label="item.unlocked ? item.word : 'locked word'"
+            :aria-label="item.unlocked ? item.word : '还没收集的单词'"
             @click="onTap(item, $event)"
           >
             <span class="pic">
@@ -80,7 +97,17 @@ function onLeave() {
             </span>
             <template v-if="item.unlocked">
               <span class="word">{{ item.word }}</span>
-              <span v-if="item.zh" class="zh">{{ item.zh }}</span>
+              <span
+                v-if="item.zh"
+                class="zh-chip"
+                role="button"
+                tabindex="0"
+                :aria-label="`读中文 ${item.zh}`"
+                @click.stop="hearZh(item)"
+                @keydown.enter.stop.prevent="hearZh(item)"
+              >
+                {{ item.zh }} <i aria-hidden="true">🔊</i>
+              </span>
             </template>
             <span v-else class="mystery" aria-hidden="true">?</span>
           </button>
@@ -100,6 +127,12 @@ function onLeave() {
 
 .atlas > * {
   flex-shrink: 0;
+}
+
+.top-tools-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
 
 .hero-bar {
@@ -140,7 +173,7 @@ function onLeave() {
 }
 
 .card-btn {
-  min-height: 142px;
+  min-height: 146px;
   min-width: 0;
   padding: 10px 8px 12px;
   border-radius: 26px;
@@ -188,13 +221,25 @@ function onLeave() {
   color: var(--ink);
 }
 
-.zh {
+.zh-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
   max-width: 100%;
-  font-size: 14px;
-  line-height: 1.15;
-  font-weight: 700;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.78);
+  border: 1.5px solid #edd9b4;
+  font-size: 13px;
+  line-height: 1.2;
+  font-weight: 750;
   color: var(--muted);
   text-align: center;
+}
+
+.zh-chip i {
+  font-style: normal;
+  font-size: 11px;
 }
 
 .mystery {

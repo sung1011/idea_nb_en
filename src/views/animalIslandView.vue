@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import animalAvatar from '../components/animalAvatar.vue'
 import bigButton from '../components/bigButton.vue'
 import chapterLessonList from '../components/chapterLessonList.vue'
 import chapterLevelList from '../components/chapterLevelList.vue'
@@ -9,6 +10,7 @@ import starBar from '../components/starBar.vue'
 import { tweenPulse, tweenShake } from '../composables/useMotion'
 import { isChapterStoryUnlocked, useProgress } from '../composables/useProgress'
 import { playNudge, playTap } from '../composables/useSfx'
+import { speakZh } from '../composables/useSpeech'
 import {
   CHAPTER_LOBBY_EMOJI,
   chapterKidTitle,
@@ -23,7 +25,7 @@ import {
   comingSoonCopy,
   nextLevelCtaCopy,
 } from '../data/todayTasks'
-import { animalByChapter, meadowSrc } from '../meadow/meadowConfig'
+import { animalByChapter } from '../meadow/meadowConfig'
 
 const CHAPTER_LOCK_HINT = chapterLockHint()
 const BIOMES = ['grass', 'jungle', 'sand', 'orchard', 'meadow', 'berry'] as const
@@ -70,10 +72,10 @@ const selectedKidTitle = computed(() => {
   return ''
 })
 
-const selectedAnimalSrc = computed(() => {
+const selectedAnimalId = computed(() => {
   const chId = selectedChapterId.value || lesson.value?.chapterId || 'ch1'
   const animal = animalByChapter(chId)
-  return meadowSrc(animal?.id ?? 'bunny')
+  return animal?.id ?? 'bunny'
 })
 
 const chapterRows = computed(() => {
@@ -90,7 +92,7 @@ const chapterRows = computed(() => {
       kidTitle: chapterKidTitle(item.id),
       titleEn: item.titleEn,
       emoji: CHAPTER_LOBBY_EMOJI[item.id] ?? '🏝️',
-      animalSrc: meadowSrc(animal?.id ?? 'bunny'),
+      animalId: animal?.id ?? 'bunny',
       unlocked,
       complete: progress.complete,
       storyOpen: isChapterStoryUnlocked(item.id),
@@ -138,6 +140,7 @@ function clearHintTimer() {
 
 function showChapterLockHint() {
   lockHint.value = CHAPTER_LOCK_HINT
+  void speakZh(CHAPTER_LOCK_HINT)
   clearHintTimer()
   hintTimer.value = window.setTimeout(() => {
     lockHint.value = ''
@@ -161,7 +164,9 @@ function goChapters() {
 function openStory(row: (typeof chapterRows.value)[number]) {
   if (!row.storyOpen) {
     playNudge()
-    storyHint.value = '四课都玩完，就能听这一章的故事。'
+    const line = '四课都玩完，就能听这一章的故事。'
+    storyHint.value = line
+    void speakZh(line)
     clearHintTimer()
     hintTimer.value = window.setTimeout(() => {
       storyHint.value = ''
@@ -233,7 +238,7 @@ onBeforeUnmount(() => {
 
     <div class="lobby-bar">
       <div class="mini-island-badge" aria-hidden="true">
-        <img :src="selectedAnimalSrc" alt="" />
+        <animal-avatar class="mini-buddy" :animal-id="selectedAnimalId" />
       </div>
       <div class="lobby-copy">
         <h1>{{ selectedKidTitle || '动物群岛' }}</h1>
@@ -292,7 +297,7 @@ onBeforeUnmount(() => {
                 <span class="signpost" aria-hidden="true">{{ row.order }}</span>
 
                 <span class="animal-wrap" aria-hidden="true">
-                  <img class="islet-animal" :src="row.animalSrc" alt="" loading="lazy" decoding="async" />
+                  <animal-avatar class="islet-animal" :animal-id="row.animalId" />
                   <span v-if="!row.unlocked" class="cloud-veil">
                     <span class="cloud-puff p1" />
                     <span class="cloud-puff p2" />
@@ -456,7 +461,8 @@ onBeforeUnmount(() => {
   padding: 3px;
 }
 
-.mini-island-badge img {
+.mini-island-badge img,
+.mini-island-badge .mini-buddy {
   width: 100%;
   height: 100%;
   object-fit: contain;

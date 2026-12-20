@@ -29,6 +29,7 @@ import { families, getCurrentFamily, listAllFamilyWords } from '../data/phonicsF
 import { ALBUM_STICKERS } from '../data/stickers'
 import { MAIN_TASK_CHAPTER_1, MAIN_TASK_DAILY_CHAIN, MAIN_TASK_FISH_ECHO } from '../data/todayTasks'
 import {
+  addHearts,
   decorDropSpot,
   emptyMeadow,
   grantAllMeadowAnimals,
@@ -39,6 +40,8 @@ import {
   meadowEffectiveNow,
   meadowStarsAvailable,
   MEADOW_HUNGER_MS,
+  MEADOW_PARTY_TREAT_PRICE,
+  MEADOW_SKY_THEMES,
   normalizeMeadow,
   noteClearOn,
   queueEggsForCleared,
@@ -47,7 +50,9 @@ import {
   type MeadowAnimalId,
   type MeadowDecorSave,
   type MeadowSave,
+  type MeadowSkyThemeId,
 } from '../meadow/meadowConfig'
+import { mirrorToIdb, PROFILES_STORAGE_KEY } from './useSafeStorage'
 
 export const PROGRESS_STORAGE_KEY = 'starWords.v2'
 const LEGACY_PROGRESS_KEY = 'starWords.v1'
@@ -1307,7 +1312,9 @@ export const progressStore = persistState
 
 function persist() {
   try {
-    localStorage.setItem(PROGRESS_STORAGE_KEY, JSON.stringify(persistState))
+    const raw = JSON.stringify(persistState)
+    localStorage.setItem(PROGRESS_STORAGE_KEY, raw)
+    void mirrorToIdb(PROGRESS_STORAGE_KEY, raw)
   } catch {
     /* quota / private mode: keep memory state */
   }
@@ -1319,10 +1326,13 @@ function removeProgressKeys() {
   const known = [PROGRESS_STORAGE_KEY, LEGACY_PROGRESS_KEY, LEGACY_ATLAS_KEY]
   try {
     for (const key of known) localStorage.removeItem(key)
+    void mirrorToIdb(PROGRESS_STORAGE_KEY, '')
     const leftover: string[] = []
     for (let i = 0; i < localStorage.length; i += 1) {
       const key = localStorage.key(i)
-      if (key && key.startsWith('starWords.')) leftover.push(key)
+      if (key && key.startsWith('starWords.') && key !== PROFILES_STORAGE_KEY) {
+        leftover.push(key)
+      }
     }
     for (const key of leftover) localStorage.removeItem(key)
   } catch {
@@ -1542,6 +1552,39 @@ export function buyMeadowDecoration(id: string): MeadowDecorSave | null {
   persistState.meadow.decorations.push(row)
   persist()
   return row
+}
+
+/** Buy or equip a Star Meadow sky atmosphere theme. */
+export function buyOrEquipMeadowSkyTheme(id: MeadowSkyThemeId): boolean {
+  const def = MEADOW_SKY_THEMES.find((t) => t.id === id)
+  if (!def) return false
+  if (persistState.meadow.ownedThemes.includes(id)) {
+    persistState.meadow.skyTheme = id
+    persist()
+    return true
+  }
+  if (meadowStarsLeft() < def.price) return false
+  persistState.meadow.spentStars += def.price
+  persistState.meadow.ownedThemes.push(id)
+  persistState.meadow.skyTheme = id
+  persist()
+  return true
+}
+
+/** Spend stars on a celebratory meadow party treat that boosts every active animal's hearts! */
+export function buyMeadowPartyTreat(): MeadowAnimalId[] {
+  if (meadowStarsLeft() < MEADOW_PARTY_TREAT_PRICE) return []
+  const active = persistState.meadow.owned.filter((row) => !(row.storedAt > 0))
+  if (!active.length) return []
+  persistState.meadow.spentStars += MEADOW_PARTY_TREAT_PRICE
+  const boosted: MeadowAnimalId[] = []
+  for (const row of active) {
+    const bump = addHearts(row.hearts, 0.35)
+    row.hearts = bump.value
+    boosted.push(row.id)
+  }
+  persist()
+  return boosted
 }
 
 /** Put a pet in the basket and freeze hunger at the fullness they have right now. */

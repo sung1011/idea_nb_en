@@ -784,4 +784,23 @@ onUnmounted(() => {
     box-shadow: 0 0 0 10px rgba(244, 180, 0, 0.36);
   }
 }
+
+@media (orientation: landscape) and (min-width: 700px) and (max-height: 820px) {
+  .page:not(.cover) {
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    column-gap: 18px;
+    padding: 12px 18px;
+    min-height: 224px;
+  }
+
+  .page:not(.cover) .page-mark,
+  .page:not(.cover) .dots {
+    grid-column: 1 / -1;
+  }
+
+  .page:not(.cover) .pic-btn {
+    grid-row: 2 / 4;
+  }
+}
 </style>

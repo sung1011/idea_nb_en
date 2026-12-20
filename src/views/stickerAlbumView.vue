@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { onUnmounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import bigButton from '../components/bigButton.vue'
 import starBar from '../components/starBar.vue'
-import { tweenPulse, tweenShake } from '../composables/useMotion'
+import { flyStarFrom, tweenPulse, tweenShake } from '../composables/useMotion'
 import { useStickerAlbum, type AlbumSlot } from '../composables/useStickerAlbum'
 import { playNudge, playPop } from '../composables/useSfx'
+import { speakZh, stopSpeech } from '../composables/useSpeech'
 import { stickerImage, stickerIsFullMedallion } from '../data/stickers'
 
 const router = useRouter()
@@ -19,12 +20,15 @@ async function onTap(item: AlbumSlot, event: MouseEvent) {
   const target = event.currentTarget instanceof Element ? event.currentTarget : null
   if (!item.owned) {
     playNudge()
+    void speakZh('快去闯关赢徽章吧！')
     await tweenShake(target, 6)
     return
   }
   busy.value = true
-  playPop()
+  playPop(2)
+  void flyStarFrom(target)
   void tweenPulse(target)
+  await speakZh(item.label)
   busy.value = false
 }
 
@@ -33,8 +37,13 @@ function markBroken(id: string) {
 }
 
 function goIsland() {
+  stopSpeech()
   void router.push('/animal-island')
 }
+
+onUnmounted(() => {
+  stopSpeech()
+})
 </script>
 
 <template>

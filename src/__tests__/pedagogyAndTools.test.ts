@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  claimDailyWeakReviewBonus,
   exportSaveBackupCode,
   makeParentChallenge,
   noteWordHit,
@@ -9,13 +10,25 @@ import {
   prioritizeWeakWords,
 } from '../composables/useParentTools'
 import {
+  buyMeadowPartyTreat,
+  buyOrEquipMeadowSkyTheme,
+  meadowStarsLeft,
+  persistState,
+} from '../composables/useProgress'
+import {
   looselyHeard,
   matchSpokenWord,
   recognitionUnavailable,
 } from '../composables/useRecognition'
+import {
+  createChildProfile,
+  profilesState,
+  switchChildProfile,
+} from '../composables/useSafeStorage'
 import { CHAPTERS, listLessons } from '../data/chapters'
 import { countAloud, countPieces } from '../data/mathLessons'
 import { buildSpellTiles, wordLetters } from '../data/spellTiles'
+import { normalizeMeadow } from '../meadow/meadowConfig'
 
 describe('Phonics digraph tokenizer & spell tiles', () => {
   it('tokenizes CVC words and RISE digraphs into cohesive phonics graphemes', () => {
@@ -100,8 +113,14 @@ describe('Parent gate, weak-word adaptive tracker & portable save backup', () =>
     noteWordHit('fox')
     noteWordHit('fox')
     noteWordHit('fox')
-    // fox now has streak 3, so yak becomes top priority
     expect(prioritizeWeakWords(['cat', 'yak', 'fox'])[0]).toBe('yak')
+  })
+
+  it('caps daily weak-word review bonus star to once per date', () => {
+    parentState.weakBonusDate = ''
+    expect(claimDailyWeakReviewBonus('2026-12-20')).toBe(true)
+    expect(claimDailyWeakReviewBonus('2026-12-20')).toBe(false)
+    expect(claimDailyWeakReviewBonus('2026-12-21')).toBe(true)
   })
 
   it('round-trips UTF-8 progress and parent settings via SW2B backup code', () => {
@@ -127,6 +146,89 @@ describe('Parent gate, weak-word adaptive tracker & portable save backup', () =>
     expect(parsed!.parent.restLimitMinutes).toBe(15)
     expect(parsed!.parent.wordStats.duck?.misses).toBe(2)
     expect(parseSaveBackupCode('INVALID:123')).toBeNull()
+  })
+})
+
+describe('Star Meadow sky themes & party treat star economy', () => {
+  it('normalizes legacy meadow saves with default day sky theme', () => {
+    const legacy = normalizeMeadow({ spentStars: 10, decorations: [] })
+    expect(legacy.skyTheme).toBe('day')
+    expect(legacy.ownedThemes).toEqual(['day'])
+  })
+
+  it('purchases sky themes and party treats while enforcing star balances', () => {
+    persistState.lifetime.totalStars = 30
+    persistState.meadow.spentStars = 0
+    persistState.meadow.ownedThemes = ['day']
+    persistState.meadow.skyTheme = 'day'
+    persistState.meadow.owned = [
+      { id: 'bunny', x: 50, y: 50, hearts: 1, accessory: 'none', lastFedAt: Date.now(), storedAt: 0 },
+    ]
+
+    // 60-star starry theme rejected when balance is 30
+    expect(buyOrEquipMeadowSkyTheme('starry')).toBe(false)
+    // 25-star sunset theme succeeds, leaving 5 stars
+    expect(buyOrEquipMeadowSkyTheme('sunset')).toBe(true)
+    expect(persistState.meadow.skyTheme).toBe('sunset')
+    expect(meadowStarsLeft()).toBe(5)
+
+    // 5-star party treat succeeds and boosts active bunny hearts
+    const boosted = buyMeadowPartyTreat()
+    expect(boosted).toEqual(['bunny'])
+    expect(persistState.meadow.owned[0]?.hearts).toBeCloseTo(1.35, 2)
+    expect(meadowStarsLeft()).toBe(0)
+  })
+})
+
+describe('Multi-child profile manager', () => {
+  it('creates up to 3 independent kid profiles and switches cleanly', () => {
+    const mem = new Map<string, string>()
+    const fakeStorage = {
+      getItem: (k: string) => mem.get(k) ?? null,
+      setItem: (k: string, v: string) => {
+        mem.set(k, v)
+      },
+      removeItem: (k: string) => {
+        mem.delete(k)
+      },
+      clear: () => mem.clear(),
+      key: (i: number) => Array.from(mem.keys())[i] ?? null,
+      get length() {
+        return mem.size
+      },
+    }
+    const prevStorage = globalThis.localStorage
+    Object.defineProperty(globalThis, 'localStorage', {
+      value: fakeStorage,
+      configurable: true,
+    })
+
+    try {
+      profilesState.activeId = 'p1'
+      profilesState.list = [
+        { id: 'p1', name: '大宝', avatar: '🐰', progressJson: '', parentJson: '', updatedAt: 1 },
+      ]
+      fakeStorage.setItem('starWords.v2', '{"kid":1}')
+
+      const p2 = createChildProfile('二宝', '🐼')
+      expect(p2).not.toBeNull()
+      const p3 = createChildProfile('三宝', '🦊')
+      expect(p3).not.toBeNull()
+      // 4th profile capped
+      expect(createChildProfile('四宝', '🐻')).toBeNull()
+
+      expect(switchChildProfile(p2!.id)).toBe(true)
+      expect(fakeStorage.getItem('starWords.v2')).toBeNull()
+      fakeStorage.setItem('starWords.v2', '{"kid":2}')
+
+      expect(switchChildProfile('p1')).toBe(true)
+      expect(fakeStorage.getItem('starWords.v2')).toBe('{"kid":1}')
+    } finally {
+      Object.defineProperty(globalThis, 'localStorage', {
+        value: prevStorage,
+        configurable: true,
+      })
+    }
   })
 })
 

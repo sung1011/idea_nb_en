@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router'
 import atlasChapterHead from '../components/atlasChapterHead.vue'
 import chapterJump from '../components/chapterJump.vue'
 import numberClay from '../components/numberClay.vue'
+import slowSpeechPill from '../components/slowSpeechPill.vue'
 import starBar from '../components/starBar.vue'
 import wordPic from '../components/wordPic.vue'
 import { tweenPulse } from '../composables/useMotion'
@@ -43,7 +44,10 @@ function onLeave() {
   <section class="screen atlas">
     <header class="top-row">
       <button class="ghost-btn" type="button" @click="onLeave">← 首页</button>
-      <star-bar />
+      <div class="top-tools-row">
+        <slow-speech-pill />
+        <star-bar />
+      </div>
     </header>
 
     <div class="hero-bar">
@@ -99,6 +103,12 @@ function onLeave() {
 
 .atlas > * {
   flex-shrink: 0;
+}
+
+.top-tools-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
 
 .hero-bar {

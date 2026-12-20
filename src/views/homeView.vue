@@ -1,18 +1,23 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, defineAsyncComponent, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import animalAvatar from '../components/animalAvatar.vue'
 import settingsButton from '../components/settingsButton.vue'
 import starBar from '../components/starBar.vue'
 import todayGoalBar from '../components/todayGoalBar.vue'
 import { tweenCelebrate, tweenPulse } from '../composables/useMotion'
+import { topWeakWords } from '../composables/useParentTools'
 import { dateKey, persistState, useProgress } from '../composables/useProgress'
+import { activeProfile, profilesState } from '../composables/useSafeStorage'
 import { playTap } from '../composables/useSfx'
 import { animalByChapter, meadowIsOpen } from '../meadow/meadowConfig'
+
+const weakReviewDialog = defineAsyncComponent(() => import('../components/weakReviewDialog.vue'))
 
 const router = useRouter()
 const { lesson } = useProgress()
 const heroEl = ref<HTMLElement | null>(null)
+const reviewOpen = ref(false)
 const meadowLocked = computed(() => !meadowIsOpen(persistState.meadow, dateKey()))
 
 const base = import.meta.env.BASE_URL
@@ -38,6 +43,11 @@ function tapIsland() {
   playTap()
   void tweenPulse(heroEl.value)
   void router.push('/animal-island')
+}
+
+function openReviewBag() {
+  playTap()
+  reviewOpen.value = true
 }
 
 function goGallery() {
@@ -78,7 +88,10 @@ function goMeadow() {
       <star-bar />
       <div class="brand-pill" aria-label="Star Words 星词岛">
         <b>Star Words</b>
-        <span>星词岛</span>
+        <span v-if="profilesState.list.length > 1" class="kid-badge">
+          {{ activeProfile?.avatar }} {{ activeProfile?.name }}
+        </span>
+        <span v-else>星词岛</span>
       </div>
       <div class="top-tools">
         <settings-button />
@@ -131,9 +144,19 @@ function goMeadow() {
         </button>
       </div>
       <div class="weak-links">
+        <button
+          v-if="topWeakWords.length > 0"
+          class="review-bag-pill"
+          type="button"
+          @click="openReviewBag"
+        >
+          🎒 温故星星袋 ({{ topWeakWords.length }})
+        </button>
         <button class="weak-link" type="button" @click="goGallery">玩法一览 · 自由试玩</button>
       </div>
     </nav>
+
+    <weak-review-dialog v-if="reviewOpen" v-model="reviewOpen" />
   </section>
 </template>
 
@@ -403,13 +426,41 @@ function goMeadow() {
 
 .weak-links {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   justify-content: center;
-  margin-top: 4px;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.review-bag-pill {
+  min-height: 32px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #fef08a 0%, #facc15 100%);
+  border: 2px solid #ffffff;
+  box-shadow: 0 3px 0 #ca8a04;
+  color: #713f12;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.review-bag-pill:active {
+  transform: translateY(2px);
+}
+
+.kid-badge {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.85);
+  color: #5c3713;
+  font-size: 12px;
+  font-weight: 800;
 }
 
 .weak-link {
   min-height: 30px;
-  padding: 2px 12px;
+  padding: 2px 10px;
   background: transparent;
   color: var(--muted);
   font-size: 13px;

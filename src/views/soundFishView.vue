@@ -6,13 +6,23 @@ import levelClearSheet from '../components/levelClearSheet.vue'
 import soundFishStage from '../components/soundFishStage.vue'
 import { waitAfterStar } from '../composables/useMotion'
 import { useChapterLevel } from '../composables/useChapterLevel'
+import { noteWordHit } from '../composables/useParentTools'
 import {
   canUseRecognition,
   createRecognizer,
   matchSpokenWord,
   recognitionUnavailable,
 } from '../composables/useRecognition'
-import { pickPraise, playNudge, playPop, playSuccess, speak, stopSpeech } from '../composables/useSpeech'
+import {
+  pickPraise,
+  playNudge,
+  playPop,
+  playSuccess,
+  speak,
+  stopSpeech,
+  warmLessonSpeech,
+} from '../composables/useSpeech'
+import { useVoiceEnergy } from '../composables/useVoiceEnergy'
 import { unlockWord } from '../composables/useWordAtlas'
 import { getCurrentFamily } from '../data/phonicsFamily'
 import { gateFishLead } from '../data/todayTasks'
@@ -39,6 +49,7 @@ const {
 const words = takeRunWords(3)
 const fishLead = computed(() => gateFishLead(level.value?.chapterId, useLevelWords.value))
 const caught = ref<string[]>([])
+const focusedFish = ref('')
 const locked = ref(false)
 const listening = ref(false)
 const celebrating = ref(false)
@@ -52,10 +63,32 @@ const stageRef = ref<{
 const remaining = computed(() => words.filter((word) => !caught.value.includes(word)))
 const progressText = computed(() => `${caught.value.length} / ${words.length}`)
 
+const {
+  bars,
+  charge,
+  micActive,
+  micSupported,
+  startMeter,
+  stopMeter,
+  dispose: disposeVoice,
+} = useVoiceEnergy({
+  onCharged: () => {
+    if (locked.value || !remaining.value.length) return
+    const pick =
+      focusedFish.value && remaining.value.includes(focusedFish.value)
+        ? focusedFish.value
+        : remaining.value[0]
+    if (pick) void catchWord(pick)
+  },
+})
+
+const isListening = computed(() => listening.value || micActive.value)
+
 let recognizer: ReturnType<typeof createRecognizer> = null
 
 function stopMic() {
   listening.value = false
+  stopMeter(false)
   try {
     recognizer?.stop()
   } catch {
@@ -63,14 +96,25 @@ function stopMic() {
   }
 }
 
-function startListen() {
-  if (!recognizer || !micOk.value || locked.value || !remaining.value.length) return
-  try {
-    recognizer.start()
-    listening.value = true
+async function startListen() {
+  if (locked.value || !remaining.value.length) return
+  let startedAny = false
+  if (micSupported.value) {
+    const ok = await startMeter()
+    if (ok) startedAny = true
+  }
+  if (recognizer && micOk.value && !locked.value) {
+    try {
+      recognizer.start()
+      listening.value = true
+      startedAny = true
+    } catch {
+      listening.value = false
+    }
+  }
+  if (startedAny) {
     prompt.value = 'I am listening...'
-  } catch {
-    listening.value = false
+  } else {
     prompt.value = '点小鱼也能钓上来'
   }
 }
@@ -80,8 +124,10 @@ async function replayPrompt() {
   stopMic()
   prompt.value = remaining.value.length ? 'Read a word!' : 'Nice fishing!'
   await speak('Read a word!')
-  if (micOk.value && remaining.value.length && !locked.value) {
-    window.setTimeout(() => startListen(), 250)
+  if ((micOk.value || micSupported.value) && remaining.value.length && !locked.value) {
+    window.setTimeout(() => {
+      void startListen()
+    }, 240)
   }
 }
 
@@ -101,8 +147,10 @@ async function catchWord(word: string) {
   stopMic()
   const cheer = pickPraise('step')
   prompt.value = `${cheer} ${word}`
-  playPop()
+  playPop(caught.value.length + 1)
   unlockWord(word)
+  noteWordHit(word)
+  if (focusedFish.value === word) focusedFish.value = ''
   await stageRef.value?.liftFish(word)
   caught.value = [...caught.value, word]
   await speak(cheer)
@@ -113,23 +161,27 @@ async function catchWord(word: string) {
   }
   locked.value = false
   prompt.value = 'Read a word!'
-  if (micOk.value) {
-    window.setTimeout(() => startListen(), 280)
+  if (micOk.value || micSupported.value) {
+    window.setTimeout(() => {
+      void startListen()
+    }, 260)
   } else {
     prompt.value = '再说一个，或点下一条小鱼'
   }
 }
 
 function missSpeak() {
-  if (locked.value) return
+  if (locked.value || micActive.value) return
   listening.value = false
   prompt.value = '再读一个词，或点小鱼'
   playNudge()
   stageRef.value?.nudgeRemaining()
   void (async () => {
     await speak(pickPraise('soft'))
-    if (micOk.value && remaining.value.length && !locked.value) {
-      window.setTimeout(() => startListen(), 250)
+    if ((micOk.value || micSupported.value) && remaining.value.length && !locked.value) {
+      window.setTimeout(() => {
+        void startListen()
+      }, 240)
     }
   })()
 }
@@ -151,14 +203,18 @@ function onTapFish(word: string) {
 async function onHearFish(word: string) {
   if (locked.value || caught.value.includes(word)) return
   stopMic()
+  focusedFish.value = word
   prompt.value = word
   await speak(word)
-  if (micOk.value && remaining.value.length && !locked.value) {
-    window.setTimeout(() => startListen(), 250)
+  if ((micOk.value || micSupported.value) && remaining.value.length && !locked.value) {
+    window.setTimeout(() => {
+      void startListen()
+    }, 240)
   }
 }
 
 onMounted(() => {
+  warmLessonSpeech(['Read a word!', ...words])
   recognizer = createRecognizer({
     onResult: onHeard,
     onEnd: () => {
@@ -167,7 +223,7 @@ onMounted(() => {
     onError: (error) => {
       if (!recognitionUnavailable(error)) return
       micOk.value = false
-      prompt.value = '点小鱼钓上来，或点 ♪ 先听'
+      if (!micActive.value) prompt.value = '点小鱼钓上来，或点 ♪ 先听'
     },
   })
   void replayPrompt()
@@ -175,6 +231,7 @@ onMounted(() => {
 
 onUnmounted(() => {
   stopMic()
+  disposeVoice()
   stopSpeech()
 })
 </script>
@@ -188,6 +245,21 @@ onUnmounted(() => {
       <p v-if="isReplay" class="replay-hint">再玩一遍也可以，星星已经给你啦</p>
       <h1 class="title-lg">读词钓鱼</h1>
       <p class="sub">{{ fishLead }} · {{ prompt }}</p>
+
+      <div v-if="micSupported || micOk" class="fish-voice-strip" aria-label="声波能量">
+        <div class="fish-bars" aria-hidden="true">
+          <span
+            v-for="(h, idx) in bars"
+            :key="idx"
+            class="f-bar"
+            :class="{ live: isListening }"
+            :style="{ height: `${Math.min(22, Math.max(6, Math.round(h * 0.28)))}px` }"
+          />
+        </div>
+        <div class="fish-charge">
+          <span class="fish-charge-fill" :style="{ width: `${Math.round(charge)}%` }" />
+        </div>
+      </div>
     </div>
 
     <sound-fish-stage
@@ -195,7 +267,7 @@ onUnmounted(() => {
       :words="words"
       :caught="caught"
       :locked="locked"
-      :listening="listening"
+      :listening="isListening"
       @tap="onTapFish"
       @hear="onHearFish"
     />
@@ -203,7 +275,7 @@ onUnmounted(() => {
     <p class="center hint">
       {{ progressText }} ·
       {{
-        micOk
+        micSupported || micOk
           ? '读出鱼身上的单词，或点小鱼钓上来'
           : '点小鱼钓上来，点 ♪ 可以先听'
       }}
@@ -226,11 +298,11 @@ onUnmounted(() => {
 
 <style scoped>
 .fish {
-  gap: 12px;
+  gap: 10px;
 }
 
 .gate-tag {
-  margin: 8px 0 0;
+  margin: 6px 0 0;
   font-weight: 700;
   color: #0e7490;
 }
@@ -243,10 +315,56 @@ onUnmounted(() => {
 }
 
 .head {
-  margin-bottom: 4px;
+  margin-bottom: 2px;
+}
+
+.fish-voice-strip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 4px auto 0;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.76);
+  border: 2px solid #ffffff;
+  box-shadow: 0 3px 0 rgba(14, 116, 144, 0.18);
+}
+
+.fish-bars {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  height: 22px;
+}
+
+.f-bar {
+  width: 5px;
+  border-radius: 999px;
+  background: #94a3b8;
+  transition: height 0.08s ease;
+}
+
+.f-bar.live {
+  background: linear-gradient(180deg, #06b6d4 0%, #0284c7 100%);
+}
+
+.fish-charge {
+  width: 68px;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(14, 116, 144, 0.14);
+  overflow: hidden;
+}
+
+.fish-charge-fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #38bdf8 0%, #facc15 100%);
+  transition: width 0.1s ease;
 }
 
 .hint {
-  margin: 0 0 8px;
+  margin: 0 0 6px;
 }
 </style>

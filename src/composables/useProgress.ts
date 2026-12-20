@@ -91,6 +91,8 @@ export {
   progressStore,
   resetAllProgress,
   buyMeadowDecoration,
+  buyOrEquipMeadowSkyTheme,
+  buyMeadowPartyTreat,
   feedMeadowAnimal,
   flushMeadowClock,
   hatchMeadowEgg,

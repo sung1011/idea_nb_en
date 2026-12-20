@@ -57,6 +57,17 @@ export type MeadowAnimalSave = {
   storedAt: number
 }
 
+export const MEADOW_SKY_THEMES = [
+  { id: 'day', zh: '晴空草地', emoji: '☀️', price: 0 },
+  { id: 'sunset', zh: '晚霞金风', emoji: '🌅', price: 25 },
+  { id: 'sakura', zh: '花瓣微风', emoji: '🌸', price: 40 },
+  { id: 'starry', zh: '萤火星空', emoji: '🌌', price: 60 },
+] as const
+
+export type MeadowSkyThemeId = (typeof MEADOW_SKY_THEMES)[number]['id']
+
+export const MEADOW_PARTY_TREAT_PRICE = 5
+
 export type MeadowSave = {
   /** Parent toggle 「随时进星星草地」. Default off. */
   openAnytime: boolean
@@ -76,6 +87,10 @@ export type MeadowSave = {
   spentStars: number
   /** Decorations placed on the grass. One of each id. */
   decorations: MeadowDecorSave[]
+  /** Equipped sky/atmosphere theme in Star Meadow. */
+  skyTheme: MeadowSkyThemeId
+  /** Unlocked sky themes. Always includes 'day'. */
+  ownedThemes: MeadowSkyThemeId[]
 }
 
 /**
@@ -373,7 +388,23 @@ export function emptyMeadow(): MeadowSave {
     clockMark: 0,
     spentStars: 0,
     decorations: [],
+    skyTheme: 'day',
+    ownedThemes: ['day'],
   }
+}
+
+const skyThemeIds = new Set<string>(MEADOW_SKY_THEMES.map((t) => t.id))
+
+function readOwnedThemes(raw: unknown): MeadowSkyThemeId[] {
+  const out: MeadowSkyThemeId[] = ['day']
+  if (Array.isArray(raw)) {
+    for (const item of raw) {
+      if (typeof item === 'string' && skyThemeIds.has(item) && !out.includes(item as MeadowSkyThemeId)) {
+        out.push(item as MeadowSkyThemeId)
+      }
+    }
+  }
+  return out
 }
 
 function clampPercent(value: unknown, fallback: number): number {
@@ -449,6 +480,11 @@ export function normalizeMeadow(raw: unknown): MeadowSave {
     typeof parsed.ceremonyChapterId === 'string' && animalByChapter(parsed.ceremonyChapterId)
       ? parsed.ceremonyChapterId
       : null
+  const ownedThemes = readOwnedThemes(parsed.ownedThemes)
+  const skyTheme =
+    typeof parsed.skyTheme === 'string' && ownedThemes.includes(parsed.skyTheme as MeadowSkyThemeId)
+      ? (parsed.skyTheme as MeadowSkyThemeId)
+      : 'day'
   return {
     openAnytime: Boolean(parsed.openAnytime),
     clearsDate: typeof parsed.clearsDate === 'string' ? parsed.clearsDate : '',
@@ -460,6 +496,8 @@ export function normalizeMeadow(raw: unknown): MeadowSave {
     clockMark,
     spentStars: readNonNegative(parsed.spentStars),
     decorations: readDecorations(parsed.decorations),
+    skyTheme,
+    ownedThemes,
   }
 }
 

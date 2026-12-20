@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import starBar from '../components/starBar.vue'
+import { playTap } from '../composables/useSfx'
 import { chapterKidTitle } from '../data/chapters'
 import {
   chapterPracticeItems,
@@ -14,9 +15,24 @@ import { replayAgainCopy, replayClearedHintCopy } from '../data/todayTasks'
 
 const route = useRoute()
 const router = useRouter()
+const base = import.meta.env.BASE_URL
+
+const PLAY_ART_BY_PATH: Record<string, string> = {
+  '/flash-flip': `${base}ui/dock-atlas.webp`,
+  '/monster-feeding': `${base}monster/monster-open.webp`,
+  '/bubble-shot': `${base}bubble/bubble-gun.webp`,
+  '/whack-word': `${base}meadow/fox.webp`,
+  '/sound-fish': `${base}fish/fisher-cat.webp`,
+  '/echo-cave': `${base}meadow/bunny.webp`,
+  '/story-book': `${base}ui/dock-sentences.webp`,
+  '/sound-spell': `${base}stickers/rise1.webp`,
+  '/chapter-finale': `${base}ui/dock-album.webp`,
+}
+
 type GalleryRow = {
   id: string
   emoji: string
+  art?: string
   name: string
   zh: string
   path: string
@@ -30,6 +46,7 @@ const items = computed<GalleryRow[]>(() => {
     return chapterPracticeItems(practiceChapterId.value ?? undefined).map((item) => ({
       id: item.id,
       emoji: item.emoji,
+      art: PLAY_ART_BY_PATH[item.path],
       name: item.name,
       zh: `第${item.order}关 · ${item.zh}`,
       path: item.path,
@@ -39,6 +56,7 @@ const items = computed<GalleryRow[]>(() => {
   return playItems.map((item) => ({
     id: item.id,
     emoji: item.emoji,
+    art: PLAY_ART_BY_PATH[item.path],
     name: item.name,
     zh: item.zh,
     path: item.path,
@@ -54,6 +72,7 @@ const backTo = computed(() =>
 const backLabel = computed(() => (isPractice.value ? '回岛' : '首页'))
 
 function openPlay(path: string, levelId?: string) {
+  playTap()
   if (isPractice.value && levelId) {
     void router.push(locationForClearedPractice({ path, levelId }))
     return
@@ -100,7 +119,10 @@ function openPlay(path: string, levelId?: string) {
         :data-practice-level="item.levelId"
         @click="openPlay(item.path, item.levelId)"
       >
-        <span class="play-emoji">{{ item.emoji }}</span>
+        <span class="play-emoji">
+          <img v-if="item.art" :src="item.art" alt="" loading="lazy" decoding="async" />
+          <template v-else>{{ item.emoji }}</template>
+        </span>
         <span class="play-copy">
           <b>{{ item.zh }}</b>
           <small>{{ item.name }}</small>
@@ -131,7 +153,7 @@ function openPlay(path: string, levelId?: string) {
 
 .play-card {
   display: grid;
-  grid-template-columns: 52px 1fr auto;
+  grid-template-columns: 54px 1fr auto;
   align-items: center;
   gap: 12px;
   min-height: 76px;
@@ -149,13 +171,22 @@ function openPlay(path: string, levelId?: string) {
 }
 
 .play-emoji {
-  width: 48px;
-  height: 48px;
+  width: 50px;
+  height: 50px;
+  padding: 4px;
   border-radius: 16px;
-  background: #f3e2c3;
+  background: radial-gradient(circle at 50% 40%, #fffdf8 0%, #efe0c2 100%);
+  border: 1.5px solid #ffffff;
+  box-shadow: inset 0 -2px 0 rgba(180, 146, 94, 0.25);
   display: grid;
   place-items: center;
-  font-size: 28px;
+  font-size: 26px;
+}
+
+.play-emoji img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
 }
 
 .play-copy {

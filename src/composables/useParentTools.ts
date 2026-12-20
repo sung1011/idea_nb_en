@@ -1,5 +1,6 @@
 import { computed, reactive, ref } from 'vue'
 import { PROGRESS_STORAGE_KEY } from './progressStore'
+import { mirrorToIdb } from './useSafeStorage'
 
 const PARENT_STORAGE_KEY = 'starWords.parent.v1'
 
@@ -13,12 +14,13 @@ export type WordStat = {
 type ParentPersist = {
   restLimitMinutes: 0 | 15 | 25
   wordStats: Record<string, WordStat>
+  weakBonusDate?: string
 }
 
 function readParentPersist(): ParentPersist {
   try {
     const raw = localStorage.getItem(PARENT_STORAGE_KEY)
-    if (!raw) return { restLimitMinutes: 0, wordStats: {} }
+    if (!raw) return { restLimitMinutes: 0, wordStats: {}, weakBonusDate: '' }
     const parsed = JSON.parse(raw) as Partial<ParentPersist>
     const limit = parsed.restLimitMinutes === 15 || parsed.restLimitMinutes === 25 ? parsed.restLimitMinutes : 0
     const stats: Record<string, WordStat> = {}
@@ -35,23 +37,33 @@ function readParentPersist(): ParentPersist {
         }
       }
     }
-    return { restLimitMinutes: limit, wordStats: stats }
+    const weakBonusDate = typeof parsed.weakBonusDate === 'string' ? parsed.weakBonusDate : ''
+    return { restLimitMinutes: limit, wordStats: stats, weakBonusDate }
   } catch {
-    return { restLimitMinutes: 0, wordStats: {} }
+    return { restLimitMinutes: 0, wordStats: {}, weakBonusDate: '' }
   }
 }
 
 export const parentState = reactive<ParentPersist>(
-  typeof localStorage !== 'undefined' ? readParentPersist() : { restLimitMinutes: 0, wordStats: {} },
+  typeof localStorage !== 'undefined' ? readParentPersist() : { restLimitMinutes: 0, wordStats: {}, weakBonusDate: '' },
 )
 
 function saveParentPersist() {
   if (typeof localStorage === 'undefined') return
   try {
-    localStorage.setItem(PARENT_STORAGE_KEY, JSON.stringify(parentState))
+    const raw = JSON.stringify(parentState)
+    localStorage.setItem(PARENT_STORAGE_KEY, raw)
+    void mirrorToIdb(PARENT_STORAGE_KEY, raw)
   } catch {
     /* ignore storage quota */
   }
+}
+
+export function claimDailyWeakReviewBonus(today: string): boolean {
+  if (parentState.weakBonusDate === today) return false
+  parentState.weakBonusDate = today
+  saveParentPersist()
+  return true
 }
 
 export function setRestLimitMinutes(minutes: 0 | 15 | 25) {

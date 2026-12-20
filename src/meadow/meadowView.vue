@@ -406,6 +406,16 @@ function onBought(row: MeadowDecorSave) {
   stage?.addDecoration(row, true)
 }
 
+function onParty(boosted: MeadowAnimalId[]) {
+  playHeartChime()
+  showBanner('🎉 欢聚派对！伙伴们都涨爱心啦！')
+  void speak('So fun!')
+  for (const id of boosted) {
+    const row = persistState.meadow.owned.find((item) => item.id === id)
+    if (row) stage?.noteHearts(id, row.hearts, true, true)
+  }
+}
+
 function onHatched() {
   const chapterId = hatchId.value
   if (!chapterId) return
@@ -436,7 +446,7 @@ function onHatched() {
 
 <template>
   <Teleport to="body">
-    <div class="meadow-root">
+    <div class="meadow-root" :class="`theme-${persistState.meadow.skyTheme || 'day'}`">
       <button class="back" type="button" @click="goHome">首页</button>
       <div v-if="meadowOpen" class="meadow-tools">
         <p class="star-purse" aria-label="可以花的星星">⭐ {{ starsLeft }}</p>
@@ -453,7 +463,12 @@ function onHatched() {
       </div>
 
       <template v-else>
-        <div class="sky" aria-hidden="true"></div>
+        <div class="sky" aria-hidden="true">
+          <span class="ambient a1" />
+          <span class="ambient a2" />
+          <span class="ambient a3" />
+          <span class="ambient a4" />
+        </div>
         <div class="field-wrap">
           <div class="decor" aria-hidden="true">
             <span class="bush b1"></span>
@@ -539,7 +554,7 @@ function onHatched() {
       </template>
 
       <hatch-overlay v-if="hatchAnimal" :key="hatchAnimal.chapterId" :animal="hatchAnimal" @done="onHatched" />
-      <shop-sheet v-if="shopOpen" @close="shopOpen = false" @bought="onBought" />
+      <shop-sheet v-if="shopOpen" @close="shopOpen = false" @bought="onBought" @party="onParty" />
       <basket-sheet v-if="basketOpen" @close="basketOpen = false" @take-pet="onTakePet" @take-decor="onTakeDecor" />
     </div>
   </Teleport>
@@ -556,6 +571,19 @@ function onHatched() {
   background: linear-gradient(180deg, #c5ecff 0%, #d9f5c8 20%, #b6e58a 20%, #8ed56a 100%);
   touch-action: manipulation;
   user-select: none;
+  transition: background 0.45s ease;
+}
+
+.meadow-root.theme-sunset {
+  background: linear-gradient(180deg, #fdba74 0%, #fef08a 20%, #c6df76 20%, #84c95f 100%);
+}
+
+.meadow-root.theme-sakura {
+  background: linear-gradient(180deg, #fbcfe8 0%, #fce7f3 20%, #bfe695 20%, #90d672 100%);
+}
+
+.meadow-root.theme-starry {
+  background: linear-gradient(180deg, #1e1b4b 0%, #312e81 20%, #3d8556 20%, #276749 100%);
 }
 
 .sky {
@@ -563,9 +591,56 @@ function onHatched() {
   left: 0;
   right: 0;
   top: 0;
-  height: 20%;
+  height: 22%;
   background: linear-gradient(180deg, #b9e6ff 0%, #e7f7ff 72%, rgba(198, 236, 255, 0) 100%);
   pointer-events: none;
+  overflow: hidden;
+}
+
+.meadow-root.theme-sunset .sky {
+  background: linear-gradient(180deg, #fb923c 0%, #fde68a 72%, rgba(254, 240, 138, 0) 100%);
+}
+
+.meadow-root.theme-sakura .sky {
+  background: linear-gradient(180deg, #f9a8d4 0%, #fdf2f8 74%, rgba(253, 242, 248, 0) 100%);
+}
+
+.meadow-root.theme-starry .sky {
+  background: linear-gradient(180deg, #0f172a 0%, #312e81 74%, rgba(49, 46, 129, 0) 100%);
+}
+
+.ambient {
+  position: absolute;
+  opacity: 0;
+  border-radius: 50%;
+}
+
+.meadow-root.theme-starry .ambient {
+  width: 7px;
+  height: 7px;
+  background: #fef08a;
+  box-shadow: 0 0 12px 3px rgba(254, 240, 138, 0.85);
+  opacity: 0.92;
+  animation: twinkle 2.4s ease-in-out infinite alternate;
+}
+
+.meadow-root.theme-sakura .ambient {
+  width: 11px;
+  height: 7px;
+  background: #f472b6;
+  border-radius: 80% 20% 80% 20%;
+  opacity: 0.78;
+  animation: twinkle 3s ease-in-out infinite alternate;
+}
+
+.ambient.a1 { left: 16%; top: 26%; }
+.ambient.a2 { left: 42%; top: 44%; animation-delay: 0.6s; }
+.ambient.a3 { left: 68%; top: 22%; animation-delay: 1.1s; }
+.ambient.a4 { left: 85%; top: 52%; animation-delay: 1.6s; }
+
+@keyframes twinkle {
+  from { transform: translateY(0) scale(0.8); opacity: 0.45; }
+  to { transform: translateY(-6px) scale(1.2); opacity: 1; }
 }
 
 .banner {
